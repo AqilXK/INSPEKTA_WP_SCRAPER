@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INSPEKTA — Dasbor Izin Kerja</title>
+<style>
+  :root {
+    --primary:#2453FF; --secondary:#2453FF; --teal-light:#EAF0FF; --teal-glow:#B6EF3A;
+    --green:#10B981; --green-dark:#047857; --green-mid:#059669; --green-bg:#ECFDF5;
+    --amber:#D97706; --amber-badge:#F59E0B; --amber-bg:#FFFBEB;
+    --red:#E11D48; --red-dark:#BE123C; --red-bg:#FFF1F2; --red-border:#FECDD3;
+    --ink:#0A1A33; --ink-2:#162744; --ink-3:#30415C; --ink-4:#52627A;
+    --muted:#52627A; --faint:#8190A4;
+    --border:#CFDBE6; --border-soft:#E6EEF5; --bg:#E6EEF5; --card:#F6F9FC;
+    --slate-bg:#DDE7F1; --log-bg:#09172E;
+    --font:'Inter',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    --mono:ui-monospace,'Cascadia Mono','Liberation Mono',Consolas,monospace;
+    --shadow:0 10px 28px rgba(10,26,51,.055);
+    --card-border:1px solid rgba(207,219,230,.82);
+  }
+  * { box-sizing:border-box; }
+  body { font-family:var(--font); background:radial-gradient(ellipse at 90% 0%,rgba(36,83,255,.09),transparent 34%),var(--bg); margin:0; padding:0 0 48px; color:var(--ink); font-size:14px; line-height:1.5; }
+  .page { max-width:1440px; margin:0 auto; display:flex; flex-direction:column; gap:18px; }
+
+  /* ---------- Operator shell ---------- */
+  .operator-nav { background:linear-gradient(110deg,#09172E,#102A50); color:#fff; padding:12px 24px; box-shadow:0 8px 24px rgba(10,26,51,.16); }
+  .operator-nav-inner { max-width:1440px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand-logos { display:flex; align-items:center; gap:6px; flex:none; }
+  .brand-logo-chip { background:#fff; border:1px solid rgba(45,212,191,.4); border-radius:8px; padding:3px; display:grid; place-items:center; }
+  .brand-logo { height:26px; width:26px; object-fit:contain; display:block; }
+  .brand-title { font-size:13px; font-weight:700; letter-spacing:.7px; }
+  .brand-subtitle { color:#C4D2E5; font-size:10px; margin-top:1px; }
+  .network-chip { display:inline-flex; align-items:center; gap:8px; color:#CBD5E1; background:rgba(0,0,0,.2); border:1px solid rgba(148,163,184,.35); border-radius:9999px; padding:6px 10px; font-family:var(--mono); font-size:11px; }
+  .operator-toolbar { background:rgba(246,249,252,.88); color:var(--ink-4); padding:10px 24px; border-bottom:1px solid rgba(207,219,230,.75); }
+  .operator-toolbar-inner { max-width:1440px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+  .toolbar-group { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-meta { color:var(--ink-4); font-size:11px; }
+  .toolbar-meta strong { color:var(--ink); font-family:var(--mono); font-weight:600; }
+  .version-badge { color:#DDF4A0; font-family:var(--mono); font-size:10px; padding:3px 7px;
+    border:1px solid rgba(182,239,58,.35); border-radius:999px; }
+  .toolbar-btn { display:inline-flex; align-items:center; gap:7px; background:var(--primary); color:#fff; border-radius:999px; padding:8px 14px; font-size:12px; font-weight:600; box-shadow:0 4px 12px rgba(36,83,255,.2); }
+  .toolbar-btn:hover:not(:disabled) { background:#1742E8; }
+  .toolbar-btn:disabled { background:#64748B; cursor:not-allowed; }
+  .page > .page-header, .page > .tabbar, .page > .tab-panel { margin-left:24px; margin-right:24px; }
+  .page > .page-header { margin-top:20px; }
+
+  /* ---------- Header ---------- */
+  .page-header { display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; padding:20px 22px; background:rgba(246,249,252,.9); border:1px solid rgba(207,219,230,.82); border-radius:22px; box-shadow:var(--shadow); }
+  .breadcrumb { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); }
+  .breadcrumb .sep { width:4px; height:6px; background:var(--muted); clip-path:polygon(0 0,100% 50%,0 100%); }
+  .breadcrumb .here { color:var(--primary); }
+  h1 { font-size:24px; font-weight:700; letter-spacing:-.6px; line-height:32px; margin:4px 0; color:var(--ink); }
+  .sub { color:var(--muted); font-size:12px; margin:0; }
+  .header-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .meta-chip { display:inline-flex; align-items:center; gap:8px; background:rgba(246,249,252,.9); border:1px solid var(--border); box-shadow:var(--shadow); border-radius:999px; padding:6px 12px; font-family:var(--mono); font-size:12px; color:var(--ink-4); }
+
+  /* ---------- Header title & logos ---------- */
+  .dot { width:8px; height:8px; border-radius:9999px; display:inline-block; }
+  .dot-green { background:var(--green); } .dot-orange { background:var(--amber-badge); }
+
+  /* ---------- Buttons & inputs ---------- */
+  button { font-family:var(--font); cursor:pointer; border:none; background:none; padding:0; }
+  .btn-primary { display:inline-flex; align-items:center; gap:8px; background:var(--primary); color:#fff; font-weight:600; font-size:14px; padding:12px 20px; border-radius:999px; box-shadow:0 5px 14px rgba(36,83,255,.18); }
+  .btn-primary:hover:not(:disabled) { background:#1742E8; }
+  .btn-primary:disabled { background:#9AA0A6; cursor:not-allowed; }
+  .btn-outline { display:inline-flex; align-items:center; gap:6px; background:var(--card); color:var(--ink-3); border:1px solid var(--border); box-shadow:var(--shadow); border-radius:8px; padding:6px 14px; font-weight:500; font-size:12px; }
+  .btn-outline:hover:not(:disabled) { background:var(--bg); }
+  .btn-outline:disabled { color:var(--faint); cursor:not-allowed; }
+  .btn-outline.danger { color:var(--red); }
+  .setting { display:flex; gap:8px; align-items:center; color:var(--muted); font-size:12px; }
+  .scrape-settings { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:0; margin:0; border:0; }
+  .scrape-statuses, .scrape-limits { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .scrape-statuses label, .scrape-limits label { display:inline-flex; align-items:center; gap:5px; color:var(--muted); font-size:11px; }
+  .scrape-statuses input { margin:0; }
+  .scrape-limits input { width:62px; font-family:var(--mono); }
+  input, select { font-family:var(--font); border:1px solid var(--border); border-radius:8px; padding:6px 12px; font-size:12px; background:var(--bg); color:var(--ink); }
+  input:focus, select:focus { outline:2px solid rgba(36,83,255,.24); border-color:var(--secondary); }
+
+  /* ---------- Cards ---------- */
+  .card { background:rgba(246,249,252,.94); border:var(--card-border); box-shadow:var(--shadow); border-radius:18px; }
+
+  /* ---------- KPI cards ---------- */
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .kpi { display:flex; flex-direction:column; gap:12px; padding:20px; }
+  .kpi-head { display:flex; justify-content:space-between; align-items:center; }
+  .kpi-label { font-size:12px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); }
+  .kpi-icon { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:15px; flex:none; }
+  .kpi-icon.teal { background:var(--teal-light); }
+  .kpi-icon.amber { background:var(--amber-bg); }
+  .kpi-icon.slate { background:var(--slate-bg); }
+  .kpi-value-row { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .kpi-value { font-size:30px; font-weight:700; line-height:36px; color:var(--ink); }
+  .kpi-value.amber { color:var(--amber); }
+  .kpi-pill { background:var(--green-bg); border:1px solid rgba(167,243,208,.5); border-radius:9999px; padding:2px 8px; font-size:12px; font-weight:500; color:var(--green-dark); }
+  .kpi-foot { border-top:1px solid var(--border-soft); padding-top:8px; font-size:12px; color:var(--muted); }
+  .kpi-foot .warn { color:var(--amber); font-weight:500; }
+  .kpi-foot .ok { color:var(--green-mid); font-weight:500; }
+  .kpi-grid .kpi:first-child { background:linear-gradient(135deg,#10264A,#173E7A); border-color:#173E7A; }
+  .kpi-grid .kpi:first-child .kpi-label,
+  .kpi-grid .kpi:first-child .kpi-foot { color:#D7E3F3; }
+  .kpi-grid .kpi:first-child .kpi-value { color:#fff; }
+  .kpi-grid .kpi:first-child .kpi-foot { border-color:rgba(255,255,255,.16); }
+  .analytics-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+  .analytics-card { padding:20px; min-width:0; }
+  .analytics-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:18px; }
+  .analytics-head h2 { margin:0; font-size:15px; }
+  .analytics-head p { color:var(--muted); font-size:11px; margin:4px 0 0; }
+  .analytics-total { color:var(--primary); background:var(--teal-light); border-radius:999px; padding:4px 9px; font:600 11px var(--mono); white-space:nowrap; }
+  .analytics-list { display:grid; gap:13px; }
+  .analytics-row { display:grid; gap:6px; min-width:0; }
+  .analytics-row-head { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--ink-3); font-size:11px; }
+  .analytics-row-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .analytics-row-count { color:var(--ink); font:600 11px var(--mono); }
+  .analytics-track { height:8px; border-radius:99px; background:#E2EAF3; overflow:hidden; display:flex; }
+  .analytics-segment { height:100%; min-width:0; }
+  .analytics-empty { color:var(--muted); font-size:12px; padding:8px 0; }
+
+  /* ---------- Bulk send panel ---------- */
+  .bulk-panel { padding:32px 24px; display:flex; flex-direction:column; gap:20px; }
+  .bulk-head { display:flex; justify-content:space-between; align-items:center; gap:24px; border-bottom:1px solid var(--border-soft); padding-bottom:24px; flex-wrap:wrap; }
+  .bulk-title-row { display:flex; align-items:center; gap:10px; }
+  .bulk-icon { width:28px; height:28px; border-radius:6px; background:var(--teal-light); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .bulk-title-row h2 { font-size:18px; font-weight:700; line-height:28px; margin:0; color:var(--ink); }
+  .bulk-desc { color:var(--ink-4); font-size:14px; margin:6px 0 0; max-width:768px; }
+  .bulk-desc strong { color:var(--amber); font-weight:600; }
+  .bulk-meta { display:flex; gap:16px; flex-wrap:wrap; margin-top:6px; }
+  .meta-tag { display:inline-flex; align-items:center; gap:6px; background:var(--bg); border:1px solid var(--border); border-radius:4px; padding:4px 10px; font-family:var(--mono); font-size:12px; color:var(--ink-4); }
+  .meta-tag.alert { background:var(--red-bg); border-color:var(--red-border); color:var(--red-dark); }
+  .bulk-actions { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .bulk-hint { font-size:11px; color:var(--faint); }
+  .batch-panel { background:var(--bg); border:1px solid rgba(226,232,240,.6); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:8px; }
+  .batch-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .batch-label { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--ink-2); }
+  .batch-label .pulse { position:relative; width:10px; height:10px; flex:none; }
+  .batch-label .pulse::before { content:''; position:absolute; inset:0; background:var(--teal-glow); opacity:.75; border-radius:9999px; }
+  .batch-label .pulse::after { content:''; position:absolute; inset:0; background:var(--secondary); border-radius:9999px; }
+  .batch-stats { display:flex; align-items:center; gap:12px; font-family:var(--mono); font-size:12px; color:var(--ink-4); }
+  .link-danger { font-family:var(--mono); font-size:12px; font-weight:500; color:var(--red); text-decoration:underline; }
+  .link-danger:disabled { color:var(--faint); text-decoration:none; cursor:not-allowed; }
+  .progress-track { width:100%; height:10px; background:var(--border); border-radius:9999px; overflow:hidden; }
+  .progress-fill { height:100%; width:0%; background:var(--secondary); border-radius:9999px; transition:width .3s ease; }
+  .batch-foot { display:flex; justify-content:space-between; gap:8px; font-family:var(--mono); font-size:12px; color:var(--ink-4); flex-wrap:wrap; }
+
+  /* ---------- Filter bar ---------- */
+  .filter-bar { padding:16px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  .filter-tabs { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .ftab { background:var(--slate-bg); color:var(--ink-4); border-radius:8px; padding:6px 12px; font-size:12px; font-weight:500; }
+  .ftab:hover { background:#E2E8F0; }
+  .ftab.active { background:var(--primary); color:#fff; font-weight:600; }
+  .search-wrap { position:relative; }
+  .search-wrap::before { content:'⌕'; position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--faint); font-size:14px; z-index:1; }
+  .search-wrap input { width:320px; max-width:100%; padding-left:32px; }
+
+  /* ---------- Tables ---------- */
+  h2 { font-size:18px; font-weight:700; line-height:28px; margin:8px 0; color:var(--ink); }
+  .section-head { display:flex; align-items:center; gap:10px; margin-top:8px; }
+  .section-head .count-pill { background:var(--green-bg); border-radius:4px; padding:2px 6px; font-family:var(--mono); font-size:11px; font-weight:600; color:var(--green-dark); }
+  .tablewrap { overflow-x:auto; }
+  .all-permits-wrap { overflow-x:scroll; scrollbar-width:auto; cursor:grab; touch-action:pan-y; }
+  .all-permits-wrap.is-dragging { cursor:grabbing; user-select:none; }
+  .all-permits-wrap.is-dragging * { user-select:none; }
+  .horizontal-scroll-controls { display:flex; align-items:center; gap:8px; min-width:0; margin:4px 0 8px; }
+  .horizontal-scroll-controls .btn-outline { flex:none; padding:6px 10px; font-size:14px; line-height:1; }
+  .horizontal-scroll-hint { color:var(--muted); font-size:11px; white-space:nowrap; }
+  .horizontal-scrollbar { min-width:0; flex:1; height:22px; overflow-x:auto; overflow-y:hidden;
+    border:1px solid var(--border); border-radius:8px; background:#F1F5F9; }
+  .horizontal-scrollbar-inner { height:1px; }
+  .horizontal-scrollbar::-webkit-scrollbar { height:14px; }
+  .horizontal-scrollbar::-webkit-scrollbar-thumb { background:#64748B; border:3px solid #E2E8F0; border-radius:9999px; }
+  .horizontal-scrollbar::-webkit-scrollbar-track { background:#E2E8F0; border-radius:9999px; }
+  #allTable { min-width:max-content; }
+  #allTable th, #allTable td { min-width:150px; }
+  #allTable th:first-child, #allTable td:first-child { min-width:180px; }
+  #allTable th:nth-child(2), #allTable td:nth-child(2) { min-width:220px; }
+  #allTable td .approver-cell { min-width:190px; }
+  .all-permits-wrap::-webkit-scrollbar { height:14px; }
+  .all-permits-wrap::-webkit-scrollbar-thumb { background:#94A3B8; border:3px solid #E2E8F0; border-radius:9999px; }
+  .all-permits-wrap::-webkit-scrollbar-track { background:#E2E8F0; border-radius:9999px; }
+  .permit-pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:10px 12px; border:1px solid var(--border); border-top:0; border-radius:0 0 10px 10px; background:var(--card); }
+  .permit-pagination[hidden] { display:none; }
+  .permit-page-summary { color:var(--muted); font-size:12px; }
+  .permit-page-controls { display:flex; align-items:center; gap:4px; }
+  .permit-page-button { min-width:34px; height:32px; padding:0 8px; border:1px solid var(--border); border-radius:6px;
+    color:var(--ink-3); font-size:12px; }
+  .permit-page-button:hover:not(:disabled):not(.active) { background:var(--bg); }
+  .permit-page-button.active { border-color:var(--primary); background:var(--primary); color:#fff; font-weight:700; }
+  .permit-page-button:disabled { color:var(--faint); cursor:not-allowed; }
+  .permit-page-ellipsis { padding:0 4px; color:var(--muted); }
+  .filter-select { min-width:170px; }
+  .vendor-drawer { margin:10px 0; }
+  .vendor-drawer summary { display:flex; align-items:center; gap:10px; list-style:none; cursor:pointer;
+    padding:12px 16px; background:#fff; border:1px solid var(--border); border-radius:10px;
+    box-shadow:var(--shadow); font-weight:700; }
+  .vendor-drawer summary::-webkit-details-marker { display:none; }
+  .vendor-drawer summary::before { content:'▶'; color:var(--primary); font-size:11px; transition:transform .15s ease; }
+  .vendor-drawer[open] summary::before { transform:rotate(90deg); }
+  .vendor-drawer[open] summary { border-radius:10px 10px 0 0; }
+  .vendor-drawer-content { padding:12px; border:1px solid var(--border); border-top:0; border-radius:0 0 10px 10px; }
+  table { border-collapse:collapse; width:100%; background:var(--card); }
+  th { background:var(--primary); color:#fff; text-align:left; padding:14px 16px; font-size:11px; font-weight:700; letter-spacing:.55px; text-transform:uppercase; white-space:nowrap; }
+  td { padding:12px 16px; border-top:1px solid var(--border-soft); font-size:12px; vertical-align:top; color:var(--ink-2); }
+  tbody tr:first-child td { border-top:none; }
+  tr:hover td { background:var(--bg); }
+  td:first-child { font-family:var(--mono); font-weight:600; color:var(--primary); }
+  .badge { padding:4px 10px; border-radius:4px; font-size:11px; font-weight:700; color:#fff; }
+  .wa-btn { background:var(--secondary); color:#fff; padding:6px 12px; font-size:12px; font-weight:500; border-radius:4px; box-shadow:var(--shadow); }
+  .wa-btn:hover:not(:disabled) { background:#1742E8; }
+  .wa-btn:disabled { background:#9AA0A6; cursor:not-allowed; }
+
+  /* ---------- Telemetry log drawer ---------- */
+  .log-card { overflow:hidden; }
+  .log-header { background:var(--primary); color:#fff; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 20px; flex-wrap:wrap; }
+  .log-title { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:600; }
+  .log-title .tick { color:var(--teal-glow); }
+  .log-badge { background:rgba(0,0,0,.25); border-radius:4px; padding:2px 8px; font-family:var(--mono); font-size:12px; color:#CCFBF1; }
+  .log-toggle { color:rgba(153,246,228,.8); font-family:var(--mono); font-size:12px; display:flex; align-items:center; gap:12px; }
+  .log-toggle:hover { color:#CCFBF1; }
+  #logs { background:var(--log-bg); color:#E2E8F0; font-family:var(--mono); font-size:12px; line-height:16px; padding:16px; height:224px; max-height:224px; overflow-y:auto; white-space:pre-wrap; }
+  body.scraper-running { overflow:hidden; }
+  body.scraper-running .log-card { position:fixed; inset:0; z-index:2000; display:flex !important; flex-direction:column;
+    width:100vw; height:100vh; height:100dvh; max-height:none; border:0; border-radius:0; box-shadow:none; }
+  body.scraper-running .log-header { flex:none; }
+  body.scraper-running .log-toggle { display:none; }
+  body.scraper-running #logs { flex:1; height:auto; max-height:none; overflow:auto; }
+
+  /* ---------- Tabs ---------- */
+  .tabbar { display:flex; gap:6px; padding:6px; width:max-content; max-width:100%; overflow-x:auto; background:rgba(246,249,252,.86); border:1px solid var(--border); border-radius:999px; box-shadow:var(--shadow); }
+  button.tab { background:transparent; color:var(--ink-4); border-radius:999px; padding:9px 15px; font-size:12px; font-weight:600; white-space:nowrap; }
+  button.tab:hover { background:var(--teal-light); color:var(--primary); }
+  button.tab.active { background:var(--primary); color:#fff; font-weight:600; box-shadow:0 4px 10px rgba(36,83,255,.2); }
+  .tab-panel[hidden] { display:none; }
+
+  /* ---------- Phone directory ---------- */
+  .phone-card { padding:24px; }
+  .phone-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; margin-bottom:20px; flex-wrap:wrap; }
+  .phone-intro h2 { margin:0; }
+  .phone-intro p { color:var(--muted); font-size:12px; margin:4px 0 0; }
+  .phone-stats { display:grid; grid-template-columns:repeat(4,minmax(130px,1fr)); gap:12px; margin-bottom:20px; }
+  .phone-stat { min-height:112px; padding:14px; border:1px solid var(--border); border-radius:8px; background:var(--card); }
+  .phone-stat.warning { background:var(--amber-bg); border-color:#FCD34D; }
+  .phone-stat-label { color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.55px; text-transform:uppercase; }
+  .phone-stat-value { margin-top:12px; color:var(--ink); font-size:28px; font-weight:700; line-height:1; }
+  .phone-stat.warning .phone-stat-value { color:var(--amber); }
+  .phone-stat-note { color:var(--muted); font-size:11px; margin-top:8px; }
+  .phone-controls { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .phone-search { min-width:260px; flex:1; }
+  .phone-table { overflow-x:auto; border:1px solid var(--border); border-radius:8px; }
+  .phone-table .phone-row { display:grid; grid-template-columns:1.4fr 1fr 1fr auto; gap:12px; align-items:center; background:var(--card); border:0; border-bottom:1px solid var(--border-soft); border-radius:0; padding:12px 14px; font-size:12px; }
+  .phone-table .phone-row:last-child { border-bottom:0; }
+  .phone-table .phone-row.header { background:#102A50; color:#fff; font-size:10px; font-weight:700; letter-spacing:.55px; text-transform:uppercase; }
+  .phone-table .phone-row:not(.header):hover { background:var(--bg); }
+  .phone-table .phone-row span:nth-child(3) { font-family:var(--mono); color:var(--muted); }
+  .phone-table .phone-actions { justify-content:flex-end; }
+  .phone-form { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 16px; }
+  .phone-form input, .phone-form select { min-width:170px; }
+  .phone-list { display:grid; gap:6px; }
+  .phone-row { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:10px; align-items:center; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12px; }
+  .phone-row span:nth-child(3) { font-family:var(--mono); color:var(--muted); }
+  .phone-actions { display:flex; gap:6px; }
+
+  /* ---------- Permit detail drawer ---------- */
+  .wp-link { font-family:var(--mono); font-weight:600; color:var(--primary); text-decoration:underline; text-underline-offset:2px; text-align:left; word-break:break-all; }
+  .wp-link:hover { color:var(--secondary); }
+  .drawer-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.45); opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:40; }
+  .drawer-backdrop.open { opacity:1; pointer-events:auto; }
+  .drawer { position:fixed; top:0; right:0; height:100vh; height:100dvh; width:min(460px,100vw); background:var(--card); box-shadow:-6px 0 24px rgba(15,23,42,.18); transform:translateX(105%); transition:transform .25s ease; z-index:50; display:flex; flex-direction:column; }
+  .drawer.open { transform:translateX(0); }
+  .drawer-head { background:var(--primary); color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .drawer-title { font-family:var(--mono); font-size:15px; font-weight:700; word-break:break-all; }
+  .drawer-subtitle { color:#DDF4A0; font-size:12px; margin-top:4px; }
+  .drawer-close { color:rgba(204,251,241,.9); font-size:20px; line-height:1; flex:none; }
+  .drawer-close:hover { color:#fff; }
+  .drawer-body { overflow-y:auto; flex:1; padding:8px 0 8px; }
+  .detail-row { display:grid; grid-template-columns:160px 1fr; gap:12px; padding:10px 20px; border-bottom:1px solid var(--border-soft); font-size:12px; }
+  .detail-row:hover { background:var(--bg); }
+  .detail-label { color:var(--muted); font-weight:600; }
+  .detail-value { color:var(--ink-2); overflow-wrap:anywhere; white-space:pre-wrap; }
+  .drawer-section-title { padding:16px 20px 8px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); border-top:1px solid var(--border-soft); margin-top:8px; }
+  .drawer-wa-timeline { padding:0 20px 24px; }
+  .wa-timeline-item { display:flex; gap:10px; padding:8px 0; border-bottom:1px dashed var(--border-soft); font-size:12px; }
+  .wa-timeline-item:last-child { border-bottom:none; }
+  .wa-dot { flex:none; width:8px; height:8px; border-radius:50%; margin-top:5px; }
+  .wa-dot.ok { background:#10B981; }
+  .wa-dot.fail { background:#DC2626; }
+  .wa-timeline-head { display:flex; flex-wrap:wrap; gap:6px; align-items:baseline; }
+  .wa-role { color:var(--muted); font-size:11px; }
+  .wa-time { color:var(--muted); font-size:11px; margin-left:auto; }
+  .wa-timeline-sub { color:var(--muted); margin-top:2px; }
+  .approver-cell { display:flex; flex-direction:column; gap:4px; min-width:150px; }
+  .approver-name { font-weight:500; font-size:12px; }
+  .approver-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .column-filter-row th { padding:6px; background:#F1F5F9; }
+  .column-filter { width:100%; min-width:100px; padding:6px 8px; font-size:11px; }
+  .column-filter-note { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; }
+  .drawer-wa-btn { padding:4px 8px; font-size:11px; line-height:1.2; white-space:nowrap; }
+  .drawer-approval-value { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .drawer-approval-value .badge { flex:none; }
+
+  /* ---------- WhatsApp history panel ---------- */
+  .wa-logs-button { position:fixed; left:20px; bottom:20px; z-index:30; display:inline-flex; align-items:center; gap:8px;
+    padding:12px 16px; border-radius:999px; background:var(--primary); color:#fff; font-size:13px; font-weight:700;
+    box-shadow:0 4px 14px rgba(15,23,42,.24); }
+  .wa-logs-button:hover { background:#0A4A50; }
+  .wa-logs-backdrop { position:fixed; inset:0; z-index:70; background:rgba(15,23,42,.38); }
+  .wa-logs-backdrop[hidden], .wa-logs-panel[hidden] { display:none; }
+  .wa-logs-panel { position:fixed; z-index:80; right:20px; bottom:76px; width:min(760px,calc(100vw - 40px));
+    max-height:min(72vh,720px); display:flex; flex-direction:column; background:#fff; border:1px solid var(--border);
+    border-radius:14px; box-shadow:0 16px 48px rgba(15,23,42,.25); overflow:hidden; }
+  .wa-logs-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 18px;
+    background:var(--primary); color:#fff; }
+  .wa-logs-title { font-weight:700; font-size:15px; }
+  .wa-logs-actions { display:flex; align-items:center; gap:12px; }
+  .wa-logs-actions button { color:#fff; font-size:18px; }
+  .wa-logs-content { padding:8px 18px 18px; overflow:auto; }
+  .wa-logs-content .wa-timeline-item { font-size:12px; }
+  .wa-log-permit { font-family:var(--mono); color:var(--primary); font-weight:700; text-decoration:underline; }
+  body.logs-open { overflow:hidden; }
+
+  /* ---------- Toast ---------- */
+  #toast { position:fixed; right:20px; bottom:20px; max-width:min(420px,calc(100vw - 40px)); padding:12px 16px; border-radius:8px; background:var(--ink); color:#fff; box-shadow:0 3px 12px rgba(0,0,0,.2); opacity:0; transform:translateY(10px); pointer-events:none; transition:.2s ease; z-index:5; }
+  #toast.visible { opacity:1; transform:translateY(0); }
+  #toast.error { background:var(--red); }
+  #toast.success { background:var(--green-dark); }
+
+  .nav-auth { display:flex; align-items:center; gap:10px; }
+  .login-modal { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    z-index:1200; background:rgba(15,23,42,.55); backdrop-filter:blur(3px); }
+  .login-modal[hidden] { display:none; }
+  .login-card { background:#fff; border-radius:14px; padding:24px; width:min(380px, calc(100vw - 32px));
+    box-shadow:0 24px 60px rgba(15,23,42,.35); display:flex; flex-direction:column; gap:12px; }
+  .login-title { font-weight:800; font-size:16px; color:#0F172A; }
+  .login-sub { font-size:12px; color:#64748B; margin:0; line-height:1.5; }
+  .login-field { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:700; color:#334155; }
+  .login-field input { border:1px solid #CBD5E1; border-radius:8px; padding:9px 11px; font-size:14px; }
+  .login-error { background:#FEF2F2; color:#B91C1C; border:1px solid #FECACA; border-radius:8px;
+    padding:8px 10px; font-size:12px; }
+  .login-actions { display:flex; justify-content:flex-end; gap:8px; }
+
+  /* ---------- v0 INSPEKTA command-center layout ---------- */
+  :root { --accent:#B6EF3A; --warning:#FFA31A; --destructive:#EE4436; }
+  body { background-color:#E6EEF5; background-image:
+      radial-gradient(60rem 30rem at 85% -10%,rgba(36,83,255,.14),transparent 60%),
+      radial-gradient(40rem 24rem at 0% 20%,rgba(182,239,58,.22),transparent 60%),
+      linear-gradient(to right,rgba(10,26,51,.045) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(10,26,51,.045) 1px,transparent 1px);
+    background-size:auto,auto,32px 32px,32px 32px; background-attachment:fixed; }
+  .page.app-shell { width:100%; max-width:1400px; gap:16px; padding:24px 32px 48px; }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  .glass { background:rgba(248,251,253,.76); border:1px solid rgba(255,255,255,.9); box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 12px 32px -16px rgba(10,26,51,.18); backdrop-filter:blur(14px) saturate(1.35); }
+  .app-header { position:relative; display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; padding:22px 26px; overflow:hidden; border-radius:24px; }
+  .app-header::after { content:''; position:absolute; width:230px; height:230px; right:-94px; top:-142px; border:28px solid rgba(36,83,255,.08); border-radius:50%; pointer-events:none; }
+  .app-brand,.header-console,.header-badges,.header-metrics { position:relative; z-index:1; }
+  .app-brand { display:flex; align-items:center; gap:16px; min-width:0; }
+  .brand-mark { position:relative; display:grid; place-items:center; width:72px; height:72px; flex:none; overflow:hidden; border-radius:20px; background:var(--ink); box-shadow:0 10px 30px -10px rgba(36,83,255,.7); }
+  .brand-mark svg { width:52px; height:52px; }
+  .brand-scan { position:absolute; left:8%; right:8%; top:15%; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:.9; animation:scan-line 3.2s ease-in-out infinite; }
+  @keyframes scan-line { 0%,100% { top:12%; opacity:0; } 20%,80% { opacity:1; } 50% { top:86%; } }
+  .brand-wordmark { min-width:205px; }
+  .brand-kicker { color:var(--primary); font:500 10px var(--mono); letter-spacing:.32em; }
+  .brand-wordmark h1 { margin:3px 0 0; color:var(--ink); font-size:34px; line-height:1; letter-spacing:.11em; }
+  .brand-wordmark h1 span { position:relative; }
+  .brand-wordmark h1 span::after { content:''; position:absolute; height:5px; left:0; right:0; bottom:-7px; border-radius:9px; background:var(--accent); }
+  .brand-wordmark p { margin:10px 0 0; color:var(--muted); font-size:11px; }
+  .partner-logos { display:flex; align-items:center; gap:12px; margin-left:4px; padding-left:17px; border-left:1px solid var(--border); }
+  .partner-caption { align-self:flex-start; color:var(--muted); font:500 8px var(--mono); letter-spacing:.2em; }
+  .partner-logos img { width:42px; height:42px; object-fit:contain; padding:4px; border-radius:12px; background:#fff; box-shadow:0 0 0 1px var(--border); }
+  .partner-logos img.pln-logo { width:82px; padding:7px; }
+  .partner-divider { width:1px; height:28px; background:var(--border); }
+  .header-console { display:grid; gap:10px; min-width:min(100%,410px); }
+  .header-badges { display:flex; justify-content:flex-end; align-items:center; gap:7px; flex-wrap:wrap; }
+  .header-badges .version-badge { color:#fff; background:var(--ink); border:0; padding:6px 10px; }
+  .mode-badge { display:inline-flex; align-items:center; gap:7px; padding:7px 11px; border-radius:999px; color:var(--ink); background:rgba(255,255,255,.8); box-shadow:0 0 0 1px var(--border); font-size:11px; font-weight:600; white-space:nowrap; }
+  .sheet-link { text-decoration:none; }
+  .sheet-link[hidden] { display:none; }
+  .header-badges .toolbar-btn { padding:8px 14px; }
+  .header-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+  .header-metrics > div { min-width:0; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.72); box-shadow:0 0 0 1px rgba(207,219,230,.75); }
+  .metric-label { display:block; overflow:hidden; color:var(--muted); font:500 8px var(--mono); letter-spacing:.08em; text-overflow:ellipsis; white-space:nowrap; }
+  .header-metrics strong { display:block; overflow:hidden; margin-top:3px; color:var(--ink); font:600 10px var(--mono); text-overflow:ellipsis; white-space:nowrap; }
+  .dashboard-meta { margin:-8px 2px 0; color:var(--muted); font:10px var(--mono); }
+  .dashboard-meta:empty { display:none; }
+  .scraper-config { overflow:hidden; border-radius:18px; }
+  .scraper-config > summary { display:flex; align-items:center; gap:10px; padding:12px 16px; list-style:none; cursor:pointer; }
+  .scraper-config > summary::-webkit-details-marker { display:none; }
+  .config-summary-title { color:var(--ink); font-size:12px; font-weight:700; }
+  .config-summary-note { color:var(--muted); font-size:11px; }
+  .config-chevron { margin-left:auto; color:var(--primary); transition:transform .2s; }
+  .scraper-config[open] .config-chevron { transform:rotate(180deg); }
+  .config-content { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:14px 16px; border-top:1px solid var(--border); }
+  .config-actions,.scrape-statuses,.scrape-limits,.scrape-settings { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .config-page-note { color:var(--muted); font-size:10px; }
+  .config-page-note strong { color:var(--ink); font-family:var(--mono); }
+  .scrape-settings { margin:0; }
+  .scrape-statuses label,.scrape-limits label { padding:6px 8px; border-radius:9px; background:rgba(255,255,255,.68); color:var(--ink-3); }
+  .scrape-statuses strong.sub { color:var(--muted); font-size:10px; }
+  .scrape-limits input { width:54px; padding:5px 7px; }
+  .page > .tabbar { margin:0; }
+  .tabbar { display:flex; width:100%; max-width:100%; gap:4px; padding:5px; overflow:auto; border-radius:16px; background:rgba(248,251,253,.72); box-shadow:0 1px 0 #fff inset,0 8px 22px -16px rgba(10,26,51,.2); }
+  button.tab { display:flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 13px; border-radius:11px; color:var(--muted); font-size:11px; font-weight:600; white-space:nowrap; }
+  button.tab:hover { background:rgba(36,83,255,.06); color:var(--primary); }
+  button.tab.active { color:white; background:var(--primary); box-shadow:0 5px 14px rgba(36,83,255,.22); }
+  .tab-icon { font-size:14px; }
+  .tab-count { min-width:20px; padding:2px 6px; border-radius:999px; color:var(--ink-2); background:rgba(10,26,51,.07); font:600 9px var(--mono); text-align:center; }
+  .tab.active .tab-count { color:var(--ink); background:var(--accent); }
+  .page > .tab-panel { margin:0; display:flex; flex-direction:column; gap:16px; }
+  .kpi-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  .kpi-card { position:relative; min-width:0; overflow:hidden; padding:17px 18px; border:1px solid rgba(255,255,255,.92); border-radius:18px; background:rgba(248,251,253,.74); box-shadow:0 1px 0 #fff inset,0 12px 28px -18px rgba(10,26,51,.22); backdrop-filter:blur(12px); }
+  .kpi-highlight { color:#fff; border-color:var(--ink); background:var(--ink); box-shadow:0 12px 28px -14px rgba(10,26,51,.45); }
+  .kpi-highlight::after { content:''; position:absolute; width:105px; height:105px; right:-37px; bottom:-49px; border:14px solid rgba(255,255,255,.06); border-radius:50%; }
+  .kpi-card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .kpi-card-label { color:var(--muted); font-size:11px; font-weight:600; }
+  .kpi-highlight .kpi-card-label { color:rgba(255,255,255,.68); }
+  .kpi-card-icon { display:grid; place-items:center; width:31px; height:31px; flex:none; border-radius:10px; font-size:15px; font-weight:700; }
+  .kpi-card-icon.primary { color:#fff; background:var(--primary); }
+  .kpi-card-icon.warning { color:var(--ink); background:var(--warning); }
+  .kpi-card-icon.danger { color:#fff; background:var(--destructive); }
+  .kpi-card-icon.accent { color:var(--ink); background:var(--accent); }
+  .kpi-card-value { margin-top:12px; color:var(--ink); font:600 34px/1 var(--mono); letter-spacing:-.06em; }
+  .kpi-highlight .kpi-card-value { color:#fff; }
+  .kpi-card-foot { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:9px; color:var(--muted); font-size:9px; }
+  .kpi-card-foot strong { color:var(--ink-3); font-size:9px; text-align:right; }
+  .kpi-highlight .kpi-card-foot,.kpi-highlight .kpi-card-foot strong { color:var(--accent); }
+  .analytics-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:14px; }
+  .chart-card { min-width:0; padding:18px 20px; border:1px solid rgba(255,255,255,.92); border-radius:20px; background:rgba(248,251,253,.76); box-shadow:0 1px 0 #fff inset,0 12px 32px -16px rgba(10,26,51,.2); backdrop-filter:blur(14px) saturate(1.35); }
+  .chart-vendor { grid-column:span 7; }
+  .chart-expiry { grid-column:span 5; }
+  .chart-approval { grid-column:1 / -1; }
+  .chart-card-head { display:flex; justify-content:space-between; gap:12px; margin-bottom:17px; }
+  .chart-index { color:var(--primary); font:500 9px var(--mono); letter-spacing:.2em; text-transform:uppercase; }
+  .chart-card h2 { margin:3px 0 0; color:var(--ink); font-size:16px; line-height:1.4; }
+  .chart-card-head p { margin:2px 0 0; color:var(--muted); font-size:10px; }
+  .vendor-chart-legend { display:flex; gap:12px; flex-wrap:wrap; margin:0 0 15px 34%; color:var(--muted); font-size:9px; }
+  .vendor-chart-legend span,.approval-legend { display:inline-flex; align-items:center; gap:5px; }
+  .vendor-chart-legend i,.approval-legend i { width:8px; height:8px; border-radius:3px; }
+  .vendor-bars { display:grid; gap:14px; }
+  .vendor-bar-row { display:grid; grid-template-columns:minmax(100px,34%) minmax(0,1fr) 25px; gap:9px; align-items:center; }
+  .vendor-bar-label { overflow:hidden; color:var(--ink-3); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+  .vendor-bar-track { display:flex; height:14px; overflow:hidden; border-radius:5px; background:#DBE5EE; }
+  .vendor-bar-segment:first-child { border-radius:5px 0 0 5px; }
+  .vendor-bar-segment:last-child { border-radius:0 5px 5px 0; }
+  .vendor-bar-total { color:var(--ink); font:600 10px var(--mono); text-align:right; }
+  .expiry-chart-layout { display:flex; align-items:center; justify-content:center; gap:14px; min-height:190px; }
+  .donut-wrap { position:relative; width:166px; height:166px; flex:none; }
+  .donut-wrap svg { width:100%; height:100%; overflow:visible; }
+  .donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
+  .donut-center strong { color:var(--ink); font:600 31px var(--mono); }
+  .donut-center span { color:var(--muted); font-size:9px; letter-spacing:.1em; text-transform:uppercase; }
+  .expiry-legend { display:grid; flex:1; gap:6px; min-width:0; padding:0; margin:0; list-style:none; }
+  .expiry-legend li { display:grid; grid-template-columns:9px minmax(0,1fr) auto auto; gap:6px; align-items:center; padding:6px 7px; border-radius:9px; background:rgba(255,255,255,.62); }
+  .expiry-legend-mark { width:8px; height:8px; border-radius:50%; }
+  .expiry-legend-label { overflow:hidden; color:var(--ink-3); font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+  .expiry-legend em { margin-left:4px; padding:1px 3px; border-radius:3px; color:var(--accent); background:var(--ink); font:normal 7px var(--mono); text-transform:uppercase; }
+  .expiry-legend strong { color:var(--ink); font:600 10px var(--mono); }
+  .expiry-legend small { min-width:25px; color:var(--muted); font:9px var(--mono); text-align:right; }
+  .approval-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .approval-summary li { display:grid; grid-template-columns:auto auto 1fr; gap:6px; align-items:center; padding:10px 11px; border-radius:13px; background:rgba(255,255,255,.7); box-shadow:0 0 0 1px var(--border); list-style:none; }
+  .wp-stat-index { color:var(--muted); font:9px var(--mono); }
+  .approval-summary i { width:8px; height:8px; border-radius:50%; }
+  .approval-summary strong { color:var(--ink); font:600 21px var(--mono); }
+  .approval-summary li span:last-child { grid-column:2 / -1; color:var(--muted); font-size:8px; text-transform:uppercase; }
+  .approval-chart-head { display:flex; justify-content:space-between; gap:12px; margin:18px 0 4px; color:var(--muted); font-size:10px; }
+  .approval-legend { gap:5px; }
+  .approval-legend i:first-child { background:var(--accent); }
+  .approval-legend i:nth-of-type(2) { margin-left:8px; background:var(--warning); }
+  .approval-svg-wrap { height:210px; }
+  .approval-svg-wrap svg { display:block; width:100%; height:100%; overflow:visible; }
+  .chart-footnote { margin:4px 0 0; color:var(--muted); font-size:9px; }
+  .analytics-empty { padding:20px; color:var(--muted); font-size:11px; text-align:center; }
+  .bulk-panel,.filter-bar,.phone-card,.vendor-drawer,.log-card { border-radius:20px; }
+  .tab-panel .section-head { margin-top:0; }
+  .tab-panel .section-head h2 { margin:0; }
+  .tab-panel .section-head .count-pill { border-radius:999px; }
+  .vendor-drawer summary { border-radius:14px; }
+  .tablewrap { border-radius:16px; }
+  table { background:rgba(248,251,253,.82); }
+  th { background:var(--ink); }
+  tr:hover td { background:rgba(36,83,255,.045); }
+  .btn-primary,.toolbar-btn { background:var(--primary); }
+  .btn-outline { border-radius:10px; }
+  .tab-panel[hidden] { display:none !important; }
+  body.viewer .scraper-config { display:none; }
+
+  /* Viewer mode: hide admin-only controls */
+  body.viewer #toolbarRefreshBtn, body.viewer .bulk-panel, body.viewer .setting,
+  body.viewer .scrape-settings, body.viewer #saveScrapeSettingsBtn,
+  body.viewer #phonesTab, body.viewer #phonesPanel,
+  body.viewer .wa-btn, body.viewer .btn-primary.done-btn, body.viewer .log-card { display:none !important; }
+  body.viewer.scraper-running .log-card { display:flex !important; }
+
+  @media(max-width:720px){
+    .page.app-shell { padding:14px 12px 36px; gap:12px; }
+    .app-header { align-items:flex-start; padding:17px 15px; border-radius:19px; }
+    .app-brand { align-items:flex-start; flex-wrap:wrap; gap:12px; }
+    .brand-mark { width:54px; height:54px; border-radius:15px; }
+    .brand-mark svg { width:40px; height:40px; }
+    .brand-wordmark { min-width:0; }
+    .brand-wordmark h1 { font-size:27px; }
+    .brand-wordmark p { margin-top:8px; font-size:10px; }
+    .partner-logos { width:100%; margin:0 0 0 66px; padding:9px 0 0; border-top:1px solid var(--border); border-left:0; }
+    .partner-caption { align-self:center; }
+    .partner-logos img { width:34px; height:34px; }
+    .partner-logos img.pln-logo { width:70px; }
+    .header-console { width:100%; min-width:0; }
+    .header-badges { justify-content:flex-start; }
+    .header-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .header-metrics > div:last-child { grid-column:1 / -1; }
+    .dashboard-meta { margin:0 2px; }
+    .config-content { align-items:flex-start; }
+    .config-actions,.scrape-settings { width:100%; }
+    .scrape-statuses { align-items:flex-start; }
+    .scrape-statuses strong.sub { width:100%; }
+    .page > .tabbar, .page > .tab-panel { margin:0; }
+    .phone-stats { grid-template-columns:repeat(2,minmax(130px,1fr)); }
+    .phone-table .phone-row { grid-template-columns:1fr auto; }
+    .phone-table .phone-row span:nth-child(2),.phone-table .phone-row span:nth-child(3) { grid-column:1; }
+    .phone-table .phone-row .phone-actions { grid-column:2; grid-row:1 / span 3; }
+    .search-wrap input { width:100%; }
+    .analytics-grid { grid-template-columns:minmax(0,1fr); }
+    .chart-vendor,.chart-expiry,.chart-approval { grid-column:1; }
+    .chart-card { padding:16px; }
+    .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .kpi-card { padding:13px; }
+    .kpi-card-label { font-size:10px; }
+    .kpi-card-value { font-size:28px; }
+    .kpi-card-foot { display:grid; gap:3px; }
+    .kpi-card-foot strong { text-align:left; }
+    .expiry-chart-layout { gap:8px; }
+    .donut-wrap { width:132px; height:132px; }
+    .expiry-legend li { grid-template-columns:8px minmax(0,1fr) auto; gap:5px; }
+    .expiry-legend small { display:none; }
+    .approval-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .approval-svg-wrap { height:190px; overflow-x:auto; }
+    .approval-svg-wrap svg { min-width:540px; }
+    .vendor-chart-legend { margin-left:0; gap:7px; }
+    .vendor-bar-row { grid-template-columns:minmax(75px,32%) minmax(0,1fr) 20px; gap:6px; }
+    .vendor-bar-label { font-size:9px; }
+    .tabbar { width:100%; border-radius:14px; }
+    .filter-bar { flex-direction:column; align-items:stretch; }
+    .horizontal-scroll-hint { display:none; }
+    .wa-logs-button { left:12px; bottom:12px; padding:10px 13px; }
+    .wa-logs-panel { right:8px; bottom:64px; width:calc(100vw - 16px); max-height:78vh; }
+  }
+  @media(min-width:721px) and (max-width:1050px){
+    .page.app-shell { padding-left:20px; padding-right:20px; }
+    .app-brand { flex-wrap:wrap; }
+    .partner-logos { margin-left:78px; }
+    .analytics-grid { grid-template-columns:repeat(12,minmax(0,1fr)); }
+    .chart-vendor { grid-column:span 7; }
+    .chart-expiry { grid-column:span 5; }
+    .chart-approval { grid-column:1 / -1; }
+    .expiry-chart-layout { flex-direction:column; }
+    .donut-wrap { width:150px; height:150px; }
+  }
+</style>
+</head>
+<body>
+<div class="page app-shell">
+<header class="app-header glass">
+  <div class="app-brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><path d="M32 4 56 18v28L32 60 8 46V18Z" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="none" stroke="#fff" stroke-width="3"/><circle cx="32" cy="32" r="4" fill="var(--primary)"/><path d="M32 14v6M32 44v6M14 32h6M44 32h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+      <span class="brand-scan"></span>
+    </div>
+    <div class="brand-wordmark">
+      <span class="brand-kicker">WP PING</span>
+      <h1>INSPEK<span>TA</span></h1>
+      <p>Working Permit Command Center</p>
+    </div>
+    <div class="partner-logos">
+      <span class="partner-caption">POWERED BY</span>
+      <img src="/asset/HSSE.webp" alt="INSPEKTA HSSE">
+      <span class="partner-divider"></span>
+      <img class="pln-logo" src="/asset/LogoPLN.png" alt="PLN">
+    </div>
+  </div>
+  <div class="header-console">
+    <div class="header-badges">
+      <span class="version-badge">v{{ app_version }}</span>
+      <span class="mode-badge" id="modeChip"><span class="dot dot-orange"></span>Mode Lihat</span>
+      <a id="sheetLink" class="mode-badge sheet-link" href="#" target="_blank" rel="noopener" hidden>▦ Spreadsheet</a>
+      <button id="authBtn" class="toolbar-btn" onclick="showLogin()">Masuk Admin</button>
+    </div>
+    <div class="header-metrics">
+      <div><span class="metric-label">SCRAPE SUKSES</span><strong id="lastScraped">loading…</strong><span class="sr-only" id="toolbarLastScraped">loading...</span></div>
+      <div><span class="metric-label">STATUS SCRAPER</span><strong id="runState"><span class="dot dot-green"></span> idle</strong></div>
+      <div><span class="metric-label">PERCOBAAN TERAKHIR</span><strong id="toolbarLastRun">never</strong></div>
+    </div>
+  </div>
+</header>
+<p class="dashboard-meta"><span id="meta">Memuat data izin kerja…</span></p>
+
+<details class="scraper-config glass">
+  <summary><span class="config-summary-title">Kontrol scraper</span><span class="config-summary-note">Pilih status, batas halaman, dan jalankan pembaruan</span><span class="config-chevron">⌄</span></summary>
+  <div class="config-content">
+    <div class="config-actions">
+      <button id="toolbarRefreshBtn" class="toolbar-btn" onclick="refresh()">↻ Tarik Data Baru</button>
+      <span class="config-page-note">Batas: In Progress <strong id="toolbarInProgressPages">-</strong> · Done <strong id="toolbarDonePages">-</strong></span>
+    </div>
+    <fieldset class="scrape-settings" aria-label="Pengaturan scraper">
+      <div class="scrape-statuses" aria-label="Status yang akan di-scrape">
+        <strong class="sub">Status:</strong>
+        <label><input type="checkbox" class="scrape-status" value="PENDING" checked> Pending (semua)</label>
+        <label><input type="checkbox" class="scrape-status" value="APPROVED" checked> Approved (semua)</label>
+        <label><input type="checkbox" class="scrape-status" value="IN_PROGRESS" checked> In Progress</label>
+        <label><input type="checkbox" class="scrape-status" value="DONE" checked> Done</label>
+      </div>
+      <div class="scrape-limits">
+        <label for="inProgressPages">In Progress pages<input id="inProgressPages" type="number" min="1" max="1000" value="1"></label>
+        <label for="donePages">Done pages<input id="donePages" type="number" min="1" max="1000" value="1"></label>
+      </div>
+      <button class="btn-outline" id="saveScrapeSettingsBtn" onclick="saveSettings()">Simpan pengaturan</button>
+    </fieldset>
+  </div>
+</details>
+
+<div class="tabbar" role="tablist" aria-label="Dashboard sections">
+  <button class="tab active" id="permitsTab" type="button" role="tab" aria-selected="true" aria-controls="permitsPanel" onclick="selectTab('permits')"><span class="tab-icon">▦</span>Ringkasan Izin</button>
+  <button class="tab" id="unapprovedTab" type="button" role="tab" aria-selected="false" aria-controls="unapprovedPanel" onclick="selectTab('unapproved')"><span class="tab-icon">◷</span>Belum Disetujui <span class="tab-count" id="unapprovedNavCount">0</span></button>
+  <button class="tab" id="expiredTab" type="button" role="tab" aria-selected="false" aria-controls="expiredPanel" onclick="selectTab('expired')"><span class="tab-icon">◴</span>Monitoring Kedaluwarsa <span class="tab-count" id="expiredCount">0</span></button>
+  <button class="tab" id="vendorsTab" type="button" role="tab" aria-selected="false" aria-controls="vendorsPanel" onclick="selectTab('vendors')"><span class="tab-icon">▤</span>Vendor <span class="tab-count" id="vendorCount">0</span></button>
+  <button class="tab" id="phonesTab" type="button" role="tab" aria-selected="false" aria-controls="phonesPanel" onclick="selectTab('phones')"><span class="tab-icon">⌕</span>Direktori Telepon <span class="tab-count" id="phoneCount">0</span></button>
+</div>
+
+<section class="tab-panel" id="permitsPanel" role="tabpanel" aria-labelledby="permitsTab">
+  <div class="kpi-grid" id="kpiGrid"></div>
+  <section class="analytics-grid" id="analyticsGrid" aria-label="Permit analytics"></section>
+
+  <section class="card bulk-panel" aria-label="Pengiriman massal WhatsApp">
+    <div class="bulk-head">
+      <div>
+        <div class="bulk-title-row"><span class="bulk-icon">✉</span><h2>Pengiriman Massal WhatsApp</h2></div>
+        <p class="bulk-desc">Kirim template pengingat ke semua approver dengan status <strong>PENDING</strong>. Pengawas K3 tidak diikutsertakan. Approver tanpa nomor WA akan dilewati.</p>
+        <div class="bulk-meta">
+          <span class="meta-tag">⏱ jeda 2 detik / pesan</span>
+          <span class="meta-tag">✉ template terdaftar</span>
+          <span class="meta-tag alert">⚠ pesan nyata terkirim ke kontak</span>
+        </div>
+      </div>
+      <div class="bulk-actions">
+        <button id="sendPendingBtn" class="btn-primary" onclick="sendPendingBatch()">✉ Send to pending approvers</button>
+        <span class="bulk-hint">Pratinjau ditampilkan sebelum pengiriman dimulai.</span>
+      </div>
+    </div>
+    <div id="batchPanel" class="batch-panel" role="status" aria-live="polite" hidden>
+      <div class="batch-top">
+        <span class="batch-label"><span class="pulse"></span><span id="batchSummary">Preparing…</span></span>
+        <span class="batch-stats"><span id="batchCurrent"></span><button id="cancelBatchBtn" class="link-danger" onclick="cancelPendingBatch()">stop</button></span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="batchProgressFill"></div></div>
+      <div class="batch-foot"><span>live dispatch progress</span><span id="batchPercent">0%</span></div>
+    </div>
+  </section>
+
+  <section class="card filter-bar" aria-label="Filter dan pencarian">
+    <div class="filter-tabs" id="chips"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label for="statusFilter" style="font-size:12px;color:#64748B">WP Status</label>
+      <select id="statusFilter" class="filter-select" onchange="resetPermitPageAndRender()"><option value="">Semua WP Status</option></select>
+      <label for="creatorFilter" style="font-size:12px;color:#64748B">Nama Perusahaan</label>
+      <select id="creatorFilter" class="filter-select" onchange="resetPermitPageAndRender()"><option value="">Semua perusahaan</option></select>
+      <span class="sub">Nama perusahaan, tanggal, dan nama approver memakai filter OR.</span>
+    </div>
+    <div class="search-wrap">
+      <input id="searchInput" type="search" placeholder="Cari no. izin, nama pekerjaan, atau lokasi..." oninput="resetPermitPageAndRender()">
+    </div>
+  </section>
+
+  <div class="section-head"><h2>Semua Izin Kerja</h2><span class="count-pill" id="allCount">0</span></div>
+  <div class="horizontal-scroll-controls" aria-label="Permit table horizontal scrolling">
+    <button type="button" class="btn-outline" id="scrollPermitsLeft" aria-label="Scroll permits table left" title="Scroll left">←</button>
+    <span class="horizontal-scroll-hint">Geser bar ini, drag tabel, atau gunakan tombol panah</span>
+    <div class="horizontal-scrollbar" id="allTableTopScrollbar" role="region" aria-label="Permit table horizontal scrollbar" tabindex="0">
+      <div class="horizontal-scrollbar-inner" id="allTableTopScrollbarInner"></div>
+    </div>
+    <button type="button" class="btn-outline" id="scrollPermitsRight" aria-label="Scroll permits table right" title="Scroll right">→</button>
+  </div>
+  <div class="card tablewrap all-permits-wrap"><table id="allTable"></table></div>
+  <nav id="permitPagination" class="permit-pagination" aria-label="Halaman tabel izin"></nav>
+
+  <section class="card log-card" aria-label="Scraper logs">
+    <div class="log-header">
+      <span class="log-title"><span class="tick">▮▮</span>Telemetry Log<span class="log-badge">stdout</span></span>
+      <button class="log-toggle" onclick="toggleLogs()">collapse / expand <span id="logCaret">▾</span></button>
+    </div>
+    <div id="logs"></div>
+  </section>
+</section>
+
+<section class="tab-panel" id="unapprovedPanel" role="tabpanel" aria-labelledby="unapprovedTab" hidden>
+  <div class="section-head"><h2>Belum Disetujui (PENDING)</h2><span class="count-pill" id="unapprovedCount">0</span></div>
+  <div class="card tablewrap"><table id="unapprovedTable"></table></div>
+</section>
+
+<section class="tab-panel" id="expiredPanel" role="tabpanel" aria-labelledby="expiredTab" hidden>
+  <div class="section-head"><h2>Monitoring Kedaluwarsa</h2><span class="count-pill" id="expiredTableCount">0</span></div>
+  <p class="sub" style="margin:0 0 16px">Permits approaching or past their work end date. Use <strong>Done</strong> to mark a permit as handled — it is confirmed first and synced to the spreadsheet.</p>
+  <div class="card filter-bar" style="margin-bottom:16px" aria-label="Filter status kedaluwarsa">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label for="expiredFilter" style="font-size:12px;color:#64748B">Status</label>
+      <select id="expiredFilter" onchange="renderExpired()">
+        <option value="ALL">All statuses</option>
+        <option value="EXPIRED">Expired</option>
+        <option value="EXPIRING_TODAY">Expiring today</option>
+        <option value="EXPIRING_SOON">Expiring soon (≤3 days)</option>
+      </select>
+    </div>
+  </div>
+  <div class="card tablewrap"><table id="expiredTable"></table></div>
+</section>
+
+<section class="tab-panel" id="vendorsPanel" role="tabpanel" aria-labelledby="vendorsTab" hidden>
+  <div class="section-head"><h2>Vendor</h2><span class="count-pill" id="vendorTableCount">0</span></div>
+  <p class="sub" style="margin:0 0 16px">Permits grouped by vendor, derived from the <strong>Nama Perusahaan</strong> field.</p>
+  <div id="vendorGroups"></div>
+</section>
+
+<section class="tab-panel card phone-card" id="phonesPanel" role="tabpanel" aria-labelledby="phonesTab" hidden>
+  <div class="phone-intro">
+    <div><h2>Kontak PIC &amp; Penyetuju Izin</h2><p>Nomor WhatsApp di sini langsung terhubung ke tombol pengiriman pada tabel izin kerja.</p></div>
+    <button class="btn-primary" type="button" onclick="document.getElementById('phoneName').focus()">＋ Tambah Kontak</button>
+  </div>
+  <div class="phone-stats">
+    <div class="phone-stat"><div class="phone-stat-label">Total kontak</div><div class="phone-stat-value" id="phoneTotal">0</div><div class="phone-stat-note">Orang terdaftar</div></div>
+    <div class="phone-stat"><div class="phone-stat-label">Kategori posisi</div><div class="phone-stat-value" id="phoneRoles">0</div><div class="phone-stat-note">Peran terdata</div></div>
+    <div class="phone-stat"><div class="phone-stat-label">Nomor siap</div><div class="phone-stat-value" id="phoneValid">0</div><div class="phone-stat-note">Format valid</div></div>
+    <div class="phone-stat warning"><div class="phone-stat-label">Perlu dilengkapi</div><div class="phone-stat-value" id="phoneMissing">0</div><div class="phone-stat-note">Tanpa nomor WhatsApp</div></div>
+  </div>
+  <form class="phone-form" id="phoneForm" onsubmit="addPhone(event)">
+    <input id="phoneName" placeholder="Person name" required>
+    <select id="phoneRole" required>
+      {% for role in phone_roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+    </select>
+    <input id="phoneNumber" type="tel" inputmode="tel" placeholder="62… phone number" required>
+    <button id="phoneSubmitButton" class="btn-primary" type="submit">Add number</button>
+    <button id="cancelPhoneEditButton" class="btn-outline" type="button" onclick="cancelPhoneEdit()" hidden>Cancel edit</button>
+  </form>
+  <div class="phone-controls">
+    <input id="phoneSearch" class="phone-search" type="search" placeholder="Cari nama, peran, atau nomor WhatsApp..." oninput="renderPhoneList()">
+    <select id="phoneRoleFilter" onchange="renderPhoneList()"><option value="">Semua posisi</option></select>
+    <button class="btn-outline" type="button" onclick="loadPhones()">↻ Refresh tabel</button>
+  </div>
+  <div class="phone-table"><div class="phone-row header"><span>Nama &amp; unit kerja</span><span>Posisi / peran</span><span>Nomor WhatsApp</span><span>Aksi</span></div><div id="phoneList" class="phone-list"></div></div>
+</section>
+
+</div>
+<div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
+<aside id="permitDrawer" class="drawer" aria-hidden="true" aria-label="Detail izin kerja">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title" id="drawerTitle">—</div>
+      <div class="drawer-subtitle" id="drawerSubtitle"></div>
+    </div>
+    <button class="drawer-close" type="button" onclick="closeDrawer()" title="Tutup detail">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-section-title">Riwayat WhatsApp</div>
+  <div class="drawer-wa-timeline" id="waTimeline"></div>
+</aside>
+<div id="loginBackdrop" class="drawer-backdrop" onclick="hideLogin()" hidden></div>
+<div id="loginModal" class="login-modal" role="dialog" aria-modal="true" aria-label="Login admin" hidden>
+  <form class="login-card" onsubmit="doLogin(event)">
+    <div class="login-title">🔐 Login Admin</div>
+    <p class="login-sub">Mode viewer hanya untuk melihat. Login untuk mengakses fitur admin (kirim WA, tarik data, done/undone, direktori kontak).</p>
+    <label class="login-field">Username
+      <input id="loginUser" autocomplete="username" required>
+    </label>
+    <label class="login-field">Password
+      <input id="loginPass" type="password" autocomplete="current-password" required>
+    </label>
+    <div class="login-error" id="loginError" hidden></div>
+    <div class="login-actions">
+      <button type="button" class="btn-outline" onclick="hideLogin()">Batal</button>
+      <button type="submit" class="btn-primary" id="loginSubmitBtn">Login</button>
+    </div>
+  </form>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<button class="wa-logs-button" type="button" onclick="openWaLogs()" aria-controls="waLogsPanel">✉ WhatsApp Logs</button>
+<div id="waLogsBackdrop" class="wa-logs-backdrop" onclick="closeWaLogs()" hidden></div>
+<section id="waLogsPanel" class="wa-logs-panel" role="dialog" aria-modal="true" aria-labelledby="waLogsTitle" hidden>
+  <div class="wa-logs-head">
+    <span id="waLogsTitle" class="wa-logs-title">WhatsApp Send History</span>
+    <div class="wa-logs-actions">
+      <button type="button" onclick="loadAllWaLogs()" title="Refresh history" aria-label="Refresh WhatsApp history">↻</button>
+      <button type="button" onclick="closeWaLogs()" title="Close history" aria-label="Close WhatsApp history">✕</button>
+    </div>
+  </div>
+  <div id="waLogsContent" class="wa-logs-content" aria-live="polite"></div>
+</section>
+
+<script>
+const STATUS_COLORS = {APPROVED:'#10B981', PENDING:'#F59E0B', IN_PROGRESS:'#2453FF', DONE:'#334155',
+  EXPIRING_SOON:'#D97706', EXPIRING_TODAY:'#EA580C', EXPIRED:'#DC2626', Active:'#10B981'};
+let logsCollapsed = false;
+const PHONE_FIELDS = {{ phone_fields|tojson }};
+const ROLE_STATUS_FIELDS = {{ role_status_fields|tojson }};
+let fields = [], records = [], unapproved = [];
+// Compact column set for the main tables; everything else lives in the detail drawer.
+// Each approver gets ONE merged column: name + approve status + WA button.
+// Pengawas K3 has no approve status on the site, so it goes last with just name + WA.
+const APPROVER_ROLES = PHONE_FIELDS.map(p => p.replace(' No. WA', ''))
+  .filter(r => ROLE_STATUS_FIELDS[r])
+  .concat(PHONE_FIELDS.map(p => p.replace(' No. WA', '')).filter(r => !ROLE_STATUS_FIELDS[r]));
+const TABLE_FIELDS = ['No. Formulir', 'Nama Pekerjaan', 'WP_STATUS', 'Status',
+  'Tanggal Mulai Kerja', 'Tanggal Selesai Kerja', ...APPROVER_ROLES];
+const OR_FILTER_FIELDS = ['Tanggal Mulai Kerja', 'Tanggal Selesai Kerja', ...APPROVER_ROLES];
+let activeFilter = 'ALL';
+let pollTimer = null;
+let toastTimer = null;
+let phoneEntries = [];
+let editingPhoneIndex = null;
+let adminMode = false;
+let drawerApprovalsOpen = false;
+let columnFilters = {};
+let lastLoadedRun = null;
+const PERMITS_PER_PAGE = 25;
+let allPermitsPage = 1;
+
+function isAdmin(){ return adminMode; }
+
+async function refreshAuthState(){
+  try {
+    const res = await fetch('/api/auth/status');
+    const data = await res.json();
+    applyAuthState(data.admin, data.spreadsheet_url);
+  } catch (e) { applyAuthState(false, null); }
+}
+
+function applyAuthState(admin, spreadsheetUrl){
+  adminMode = !!admin;
+  document.body.classList.toggle('viewer', !adminMode);
+  const chip = document.getElementById('modeChip');
+  const btn = document.getElementById('authBtn');
+  if (adminMode){
+    chip.innerHTML = '<span class="dot dot-green"></span>Admin';
+    btn.textContent = '🚪 Logout';
+    btn.onclick = doLogout;
+  } else {
+    chip.innerHTML = '<span class="dot dot-orange"></span>Viewer';
+    btn.textContent = '🔐 Login Admin';
+    btn.onclick = showLogin;
+  }
+  const sheet = document.getElementById('sheetLink');
+  if (spreadsheetUrl){ sheet.href = spreadsheetUrl; sheet.hidden = false; } else { sheet.hidden = true; }
+  if (adminMode) loadSettings();
+  renderTables();
+}
+
+function showLogin(){
+  document.getElementById('loginError').hidden = true;
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginBackdrop').hidden = false;
+  document.getElementById('loginBackdrop').classList.add('open');
+  document.getElementById('loginModal').hidden = false;
+  document.getElementById('loginUser').focus();
+}
+
+function hideLogin(){
+  document.getElementById('loginBackdrop').hidden = true;
+  document.getElementById('loginBackdrop').classList.remove('open');
+  document.getElementById('loginModal').hidden = true;
+}
+
+async function doLogin(event){
+  event.preventDefault();
+  const btn = document.getElementById('loginSubmitBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/auth/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ user: document.getElementById('loginUser').value,
+                             pass: document.getElementById('loginPass').value })
+    });
+    const data = await res.json();
+    if (!res.ok){
+      const err = document.getElementById('loginError');
+      err.textContent = data.error || 'Login gagal.';
+      err.hidden = false;
+      return;
+    }
+    hideLogin();
+    await refreshAuthState();
+    showToast('Login berhasil. Mode admin aktif.');
+  } catch (e) {
+    showToast(`Login gagal: ${e}`, 'error');
+  } finally { btn.disabled = false; }
+}
+
+async function doLogout(){
+  await fetch('/api/auth/logout', {method:'POST'});
+  await refreshAuthState();
+  showToast('Logout berhasil. Kembali ke mode viewer.');
+}
+
+function showToast(message, type='success'){
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = `visible ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toast.className='', 4500);
+}
+
+function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(s){ return esc(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function badge(status){
+  const c = STATUS_COLORS[status] || '#9AA0A6';
+  return `<span class="badge" style="background:${c}">${esc(status)}</span>`;
+}
+function wpLink(record){
+  const formNo = String(record['No. Formulir'] ?? '');
+  const jsArg = esc(formNo).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  return `<button type="button" class="wp-link" onclick="openDrawer('${jsArg}')" title="Lihat detail izin kerja">${esc(formNo) || '—'}</button>`;
+}
+
+function findPermit(formNo){ return records.find(r => String(r['No. Formulir']) === String(formNo)); }
+
+function detailRow(field, record){
+  const value = record[field] ?? '';
+  let rendered;
+  const approvalRole = Object.keys(ROLE_STATUS_FIELDS).find(role => ROLE_STATUS_FIELDS[role] === field);
+  if (approvalRole){
+    const phone = record[`${approvalRole} No. WA`] || '';
+    const target = record[approvalRole] || '';
+    const disabled = !phone || !target || value === 'APPROVED';
+    const waButton = phone
+      ? `<button class="wa-btn drawer-wa-btn" type="button" ${disabled?'disabled':''}
+          data-phone="${escAttr(phone)}" data-target="${escAttr(target)}"
+          data-permit-no="${escAttr(record['No. Formulir'] || '')}"
+          data-pekerjaan="${escAttr(record['Nama Pekerjaan'] || '')}"
+          data-subunit="${escAttr(record['Subunit Pelaksana'] || '')}"
+          data-role="${escAttr(approvalRole)}" onclick="sendDrawerWa(this)"
+          title="${value === 'APPROVED' ? 'Already approved' : !target ? 'Approver name unavailable' : 'Send WhatsApp reminder'}">✉ WA</button>`
+      : '<span style="color:#94A3B8">No WA number</span>';
+    rendered = `<div class="drawer-approval-value">${value ? badge(value) : '<span style="color:#94A3B8">—</span>'}${waButton}</div>`;
+  }
+  else if (!value) rendered = '<span style="color:#94A3B8">—</span>';
+  else if (field === 'WP_STATUS' || field === 'Status' || field.endsWith('Approve Status')) rendered = badge(value);
+  else if (APPROVER_ROLES.includes(field)){
+    rendered = esc(value);
+  }
+  else if (PHONE_FIELDS.includes(field)){
+    const role = field.replace(' No. WA','');
+    rendered = esc(value) + (record[role] ? ` <span style="color:#64748B">(${esc(record[role])})</span>` : '');
+  }
+  else rendered = esc(value);
+  return `<div class="detail-row"><div class="detail-label">${esc(field)}</div><div class="detail-value">${rendered}</div></div>`;
+}
+
+function openDrawer(formNo){
+  const record = findPermit(formNo);
+  if (!record){ showToast(`Permit not found: ${formNo}`, 'error'); return; }
+  document.getElementById('drawerTitle').textContent = record['No. Formulir'] || '(tanpa nomor)';
+  document.getElementById('drawerSubtitle').textContent = record['Nama Pekerjaan'] || '';
+  const approvalFields = fields.filter(f => APPROVER_ROLES.includes(f) || PHONE_FIELDS.includes(f) || f.endsWith('Approve Status'));
+  const coreFields = fields.filter(f => !approvalFields.includes(f));
+  drawerApprovalsOpen = false;
+  document.getElementById('drawerBody').innerHTML =
+    coreFields.map(f => detailRow(f, record)).join('') +
+    `<button class="btn-outline" id="drawerApprovalsToggle" style="margin:12px 0 8px" onclick="toggleDrawerApprovals()">▸ Lihat detail persetujuan (${approvalFields.length} kolom)</button>
+     <div id="drawerApprovals" hidden>${approvalFields.map(f => detailRow(f, record)).join('')}</div>`;
+  document.getElementById('permitDrawer').classList.add('open');
+  document.getElementById('drawerBackdrop').classList.add('open');
+  document.getElementById('permitDrawer').setAttribute('aria-hidden', 'false');
+  loadWaTimeline(String(record['No. Formulir'] ?? ''));
+}
+
+function closeDrawer(){
+  document.getElementById('permitDrawer').classList.remove('open');
+  document.getElementById('drawerBackdrop').classList.remove('open');
+  document.getElementById('permitDrawer').setAttribute('aria-hidden', 'true');
+}
+
+function toggleDrawerApprovals(){
+  drawerApprovalsOpen = !drawerApprovalsOpen;
+  document.getElementById('drawerApprovals').hidden = !drawerApprovalsOpen;
+  document.getElementById('drawerApprovalsToggle').textContent = drawerApprovalsOpen
+    ? '▾ Sembunyikan detail persetujuan' : '▸ Lihat detail persetujuan';
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape'){ closeDrawer(); hideLogin(); closeWaLogs(); }
+});
+
+async function loadData(){
+  const res = await fetch('/api/data');
+  const data = await res.json();
+  fields = data.fields; records = data.records; unapproved = data.unapproved;
+  lastLoadedRun = data.last_run || 'never';
+  document.getElementById('lastScraped').textContent = data.last_scraped || 'never';
+  document.getElementById('toolbarLastScraped').textContent = data.last_scraped || 'never';
+  document.getElementById('toolbarLastRun').textContent = data.last_run || 'never';
+  document.getElementById('meta').textContent =
+    `${records.length} total · ${unapproved.length} unapproved · latest scrape attempt: ${data.last_run}`;
+  fillFilterOptions();
+  renderKpis(); renderAnalytics(); renderChips(); renderTables();
+}
+
+function renderKpis(){
+  const counts = {};
+  records.forEach(r => { const s = r.WP_STATUS || 'UNKNOWN'; counts[s] = (counts[s]||0)+1; });
+  const pending = counts.PENDING || 0;
+  const monitoredStatuses = ['EXPIRED', 'EXPIRING_TODAY', 'EXPIRING_SOON'];
+  const monitored = records.filter(r => monitoredStatuses.includes(r.Status)).length;
+  const expiredToday = records.filter(r => r.Status === 'EXPIRED' || r.Status === 'EXPIRING_TODAY').length;
+  const vendors = new Set(records.map(companyOf).filter(Boolean)).size;
+  const total = records.length;
+  const cards = [
+    { label:'Total Izin Kerja', value:total, icon:'▤', tone:'primary',
+      foot:'Seluruh data izin kerja tersimpan', note:'Ringkasan lengkap' },
+    { label:'Menunggu Persetujuan', value:pending, icon:'◷', tone:'warning',
+      foot:`${total ? Math.round((pending / total) * 100) : 0}% dari total izin`, note:'Status PENDING' },
+    { label:'Perlu Dipantau', value:monitored, icon:'◴', tone:'danger',
+      foot:`${expiredToday} kedaluwarsa / hari ini`, note:'Masa berlaku' },
+    { label:'Vendor Aktif', value:vendors, icon:'▦', tone:'accent',
+      foot:'Berdasarkan Nama Perusahaan', note:'Perusahaan terdaftar' },
+  ];
+  document.getElementById('kpiGrid').innerHTML = cards.map(c =>
+    `<div class="kpi-card ${c.tone === 'primary' ? 'kpi-highlight' : ''}">
+       <div class="kpi-card-top"><span class="kpi-card-label">${esc(c.label)}</span><span class="kpi-card-icon ${c.tone}">${c.icon}</span></div>
+       <div class="kpi-card-value">${esc(c.value)}</div>
+       <div class="kpi-card-foot"><span>${esc(c.note)}</span><strong>${c.foot}</strong></div>
+     </div>`).join('');
+}
+
+function renderAnalytics(){
+  const colors = {PENDING:'#FFA31A', APPROVED:'#2453FF', IN_PROGRESS:'#B6EF3A', DONE:'#0A1A33', UNKNOWN:'#AAB7C7'};
+  const expiryColors = {Active:'#2453FF', EXPIRING_SOON:'#FFA31A', EXPIRING_TODAY:'#EE7436', EXPIRED:'#EE4436', DONE:'#0A1A33'};
+  const card = (index, title, subtitle, content, className='') =>
+    `<article class="chart-card ${className}" aria-labelledby="chart-title-${index}">
+      <header class="chart-card-head"><div><span class="chart-index">${index}</span><h2 id="chart-title-${index}">${esc(title)}</h2><p>${esc(subtitle)}</p></div></header>
+      ${content}
+    </article>`;
+  const statusKeys = ['PENDING','APPROVED','IN_PROGRESS','DONE'];
+
+  const vendorCounts = {};
+  records.forEach(record => {
+    const name = companyOf(record) || '(Tanpa Nama Perusahaan)';
+    const status = record.WP_STATUS || 'UNKNOWN';
+    if (!vendorCounts[name]) vendorCounts[name] = {};
+    vendorCounts[name][status] = (vendorCounts[name][status] || 0) + 1;
+  });
+  const topVendors = Object.entries(vendorCounts)
+    .sort((a,b) => Object.values(b[1]).reduce((x,y)=>x+y,0) - Object.values(a[1]).reduce((x,y)=>x+y,0) || a[0].localeCompare(b[0]))
+    .slice(0, 5);
+  const maxVendorCount = Math.max(1, ...topVendors.map(([,counts]) => Object.values(counts).reduce((sum,value)=>sum+value,0)));
+  const vendorBars = topVendors.length ? topVendors.map(([name,counts]) => {
+    const sum = Object.values(counts).reduce((a,b)=>a+b,0);
+    const segments = statusKeys.map(status => {
+      const count = counts[status] || 0;
+      return count ? `<span class="vendor-bar-segment" style="width:${count/sum*100}%;background:${colors[status]}" title="${esc(status)}: ${count}"></span>` : '';
+    }).join('');
+    return `<div class="vendor-bar-row">
+      <div class="vendor-bar-label" title="${esc(name)}">${esc(name)}</div>
+      <div class="vendor-bar-track" role="img" aria-label="${esc(name)}: ${sum} izin">${segments}</div>
+      <span class="vendor-bar-total">${sum}</span>
+    </div>`;
+  }).join('') : '<p class="analytics-empty">Belum ada data vendor.</p>';
+  const vendorLegend = statusKeys.map(status => `<span><i style="background:${colors[status]}"></i>${status.replace(/_/g,' ')}</span>`).join('');
+
+  const expiryKeys = ['Active','EXPIRING_SOON','EXPIRING_TODAY','EXPIRED','DONE'];
+  const expiryLabels = {Active:'Aktif', EXPIRING_SOON:'Segera berakhir', EXPIRING_TODAY:'Berakhir hari ini', EXPIRED:'Kedaluwarsa', DONE:'Selesai'};
+  const expiryCounts = {};
+  expiryKeys.forEach(key => expiryCounts[key] = records.filter(record => record.Status === key).length);
+  const expiryTotal = Object.values(expiryCounts).reduce((sum,value)=>sum+value,0);
+  const circumference = 2 * Math.PI * 43;
+  let dashOffset = 0;
+  const donutSlices = expiryKeys.map(key => {
+    const count = expiryCounts[key];
+    if (!count || !expiryTotal) return '';
+    const dash = circumference * count / expiryTotal;
+    const circle = `<circle cx="60" cy="60" r="43" fill="none" stroke="${expiryColors[key]}" stroke-width="16" stroke-dasharray="${dash} ${circumference-dash}" stroke-dashoffset="${-dashOffset}" transform="rotate(-90 60 60)"><title>${esc(expiryLabels[key])}: ${count}</title></circle>`;
+    dashOffset += dash;
+    return circle;
+  }).join('');
+  const monitoredTotal = expiryCounts.EXPIRING_SOON + expiryCounts.EXPIRING_TODAY + expiryCounts.EXPIRED;
+  const expiryLegend = expiryKeys.map(key => {
+    const count = expiryCounts[key];
+    return `<li><span class="expiry-legend-mark" style="background:${expiryColors[key]}"></span><span class="expiry-legend-label">${esc(expiryLabels[key])}${['EXPIRING_SOON','EXPIRING_TODAY','EXPIRED'].includes(key)?'<em>pantau</em>':''}</span><strong>${count}</strong><small>${expiryTotal ? Math.round(count/expiryTotal*100) : 0}%</small></li>`;
+  }).join('');
+  const expiryContent = `<div class="expiry-chart-layout">
+    <div class="donut-wrap" role="img" aria-label="Diagram donat status operasional: ${esc(expiryKeys.map(key=>`${expiryLabels[key]} ${expiryCounts[key]}`).join(', '))}">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="43" fill="none" stroke="#DBE5EE" stroke-width="16"/>${donutSlices}</svg>
+      <div class="donut-center"><strong>${monitoredTotal}</strong><span>dipantau</span></div>
+    </div><ul class="expiry-legend">${expiryLegend}</ul>
+  </div>`;
+
+  const roleLabels = {'Pengawas Pekerjaan':'Pengawas', 'Supervisor K3L':'Spv K3L', 'Direksi Pekerjaan':'Direksi', 'Management Representatif':'Mgmt Rep'};
+  const approvalRoles = APPROVER_ROLES.filter(role => ROLE_STATUS_FIELDS[role]);
+  const roleCounts = approvalRoles.map(role => {
+    const field = ROLE_STATUS_FIELDS[role];
+    return {
+      label:roleLabels[role] || role,
+      full:role,
+      approved:records.filter(record => record[field] === 'APPROVED').length,
+      pending:records.filter(record => record[field] === 'PENDING').length
+    };
+  });
+  const maxApproval = Math.max(1, ...roleCounts.map(role=>role.approved+role.pending));
+  const chartWidth = 720, chartHeight = 220, left = 38, right = 12, top = 10, bottom = 45;
+  const plotHeight = chartHeight-top-bottom;
+  const plotWidth = chartWidth-left-right;
+  const gridLines = [0, .5, 1].map(fraction => {
+    const y = top + plotHeight * fraction;
+    return `<line x1="${left}" y1="${y}" x2="${chartWidth-right}" y2="${y}" stroke="#CFDBE6" stroke-dasharray="3 5"/><text x="${left-8}" y="${y+4}" text-anchor="end" fill="#52627A" font-size="10" font-family="ui-monospace,monospace">${Math.round(maxApproval*(1-fraction))}</text>`;
+  }).join('');
+  const groupWidth = roleCounts.length ? plotWidth/roleCounts.length : plotWidth;
+  const barWidth = Math.min(26, groupWidth*.24);
+  const approvalBars = roleCounts.map((role,index) => {
+    const center = left + groupWidth*(index+.5);
+    const approvedHeight = role.approved/maxApproval*plotHeight;
+    const pendingHeight = role.pending/maxApproval*plotHeight;
+    return `<rect x="${center-barWidth-2}" y="${top+plotHeight-approvedHeight}" width="${barWidth}" height="${approvedHeight}" rx="4" fill="#B6EF3A"><title>${esc(role.full)} — Disetujui: ${role.approved}</title></rect>
+      <rect x="${center+2}" y="${top+plotHeight-pendingHeight}" width="${barWidth}" height="${pendingHeight}" rx="4" fill="#FFA31A"><title>${esc(role.full)} — Menunggu: ${role.pending}</title></rect>
+      <text x="${center}" y="${chartHeight-18}" text-anchor="middle" fill="#30415C" font-size="11">${esc(role.label)}</text>`;
+  }).join('');
+  const approvalTotal = roleCounts.reduce((sum,role)=>sum+role.approved+role.pending,0);
+  const wpStats = statusKeys.map((status,index) => {
+    const count = records.filter(record => record.WP_STATUS === status).length;
+    return `<li><span class="wp-stat-index">0${index+1}</span><i style="background:${colors[status]}"></i><strong>${count}</strong><span>${status.replace(/_/g,' ')}</span></li>`;
+  }).join('');
+  const approvalContent = `<div class="approval-summary">${wpStats}</div>
+    <div class="approval-chart-head"><span>Approve Status per peran</span><span class="approval-legend"><i></i>Disetujui <i></i>Menunggu</span></div>
+    <div class="approval-svg-wrap" role="img" aria-label="Status persetujuan per peran: ${esc(roleCounts.map(role=>`${role.full}: ${role.approved} disetujui, ${role.pending} menunggu`).join('; '))}">
+      <svg viewBox="0 0 ${chartWidth} ${chartHeight}" preserveAspectRatio="none">${gridLines}${approvalBars}</svg>
+    </div>
+    <p class="chart-footnote">Pengawas K3 tidak memiliki kolom Approve Status dan tidak ditampilkan pada grafik ini. Total status approver: ${approvalTotal}.</p>`;
+
+  document.getElementById('analyticsGrid').innerHTML =
+    card('01 / Vendor', 'Izin per Vendor', 'Distribusi WP Status pada lima vendor teratas', `<div class="vendor-chart-legend">${vendorLegend}</div><div class="vendor-bars">${vendorBars}</div>`, 'chart-vendor') +
+    card('02 / Masa Berlaku', 'Status Kedaluwarsa', 'Status operasional, terpisah dari WP Status', expiryContent, 'chart-expiry') +
+    card('03 / Persetujuan', 'Status Persetujuan', 'Alur WP Status & status per peran approver', approvalContent, 'chart-approval');
+}
+
+function renderChips(){
+  const counts = {};
+  records.forEach(r => { const s = r.WP_STATUS || 'UNKNOWN'; counts[s] = (counts[s]||0)+1; });
+  const all = [['ALL', records.length], ...Object.entries(counts).sort()];
+  document.getElementById('chips').innerHTML = all.map(([status, count]) =>
+    `<button class="ftab ${activeFilter===status?'active':''}" onclick="setFilter('${esc(status)}')">${esc(status)} · ${count}</button>`).join('');
+}
+
+function setFilter(status){
+  activeFilter = status;
+  allPermitsPage = 1;
+  const statusFilter = document.getElementById('statusFilter');
+  statusFilter.value = status;
+  renderChips(); renderTables();
+}
+
+function fillFilterOptions(){
+  const statusFilter = document.getElementById('statusFilter');
+  const keepStatus = statusFilter.value;
+  const statuses = [...new Set(records.map(r => r.WP_STATUS || 'UNKNOWN'))].sort();
+  statusFilter.innerHTML = '<option value="">Semua WP Status</option>'
+    + statuses.map(s => `<option value="${esc(s)}" ${s===keepStatus?'selected':''}>${esc(s)}</option>`).join('');
+  const creatorFilter = document.getElementById('creatorFilter');
+  const keepCreator = creatorFilter.value;
+  const creators = [...new Set(records.map(companyOf).filter(Boolean))].sort();
+  creatorFilter.innerHTML = '<option value="">Semua perusahaan</option>'
+    + creators.map(c => `<option value="${esc(c)}" ${c===keepCreator?'selected':''}>${esc(c)}</option>`).join('');
+}
+
+function matchesFilters(record, query){
+  const statusFilter = document.getElementById('statusFilter').value;
+  const creatorFilter = document.getElementById('creatorFilter').value;
+  const activeColumns = Object.entries(columnFilters).filter(([, value]) => value);
+  if (activeFilter !== 'ALL' && (record.WP_STATUS || 'UNKNOWN') !== activeFilter) return false;
+  if (statusFilter && (record.WP_STATUS || 'UNKNOWN') !== statusFilter) return false;
+  if (query && !fields.some(f => String(record[f] ?? '').toLowerCase().includes(query))) return false;
+  const otherFilters = [
+    ...(creatorFilter ? [companyOf(record) === creatorFilter] : []),
+    ...activeColumns.map(([field, value]) => columnFilterValue(record, field) === value),
+  ];
+  if (otherFilters.length && !otherFilters.some(Boolean)) return false;
+  return true;
+}
+
+function columnFilterValue(record, field){
+  const value = String(record[field] ?? '').trim();
+  if (APPROVER_ROLES.includes(field)) return value;
+  if (field === 'Tanggal Mulai Kerja' || field === 'Tanggal Selesai Kerja'){
+    return value.replace(/[T\s]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:\s*[AP]M)?$/i, '').trim();
+  }
+  return value;
+}
+
+function updateColumnFilter(input){
+  columnFilters[input.dataset.column] = input.value;
+  resetPermitPageAndRender();
+}
+
+function resetPermitPageAndRender(){
+  allPermitsPage = 1;
+  renderTables();
+}
+
+const TABS = ['permits', 'unapproved', 'expired', 'vendors', 'phones'];
+function selectTab(tab){
+  TABS.forEach(t => {
+    const active = t === tab;
+    document.getElementById(t + 'Panel').hidden = !active;
+    document.getElementById(t + 'Tab').classList.toggle('active', active);
+    document.getElementById(t + 'Tab').setAttribute('aria-selected', String(active));
+  });
+}
+
+async function loadPhones(){
+  const res = await fetch('/api/phones');
+  if (!res.ok) return; // viewer mode: phone directory is admin-only
+  const data = await res.json();
+  phoneEntries = data.phones;
+  document.getElementById('phoneCount').textContent = phoneEntries.length;
+  document.getElementById('phoneTotal').textContent = phoneEntries.length;
+  document.getElementById('phoneRoles').textContent = new Set(phoneEntries.map(entry => entry.role)).size;
+  document.getElementById('phoneValid').textContent = phoneEntries.filter(entry => entry.phone).length;
+  document.getElementById('phoneMissing').textContent = phoneEntries.filter(entry => !entry.phone).length;
+  const roles = [...new Set(phoneEntries.map(entry => entry.role))].sort();
+  const roleFilter = document.getElementById('phoneRoleFilter');
+  const selectedRole = roleFilter.value;
+  roleFilter.innerHTML = '<option value="">Semua posisi</option>' + roles.map(role => `<option value="${esc(role)}">${esc(role)}</option>`).join('');
+  roleFilter.value = roles.includes(selectedRole) ? selectedRole : '';
+  renderPhoneList();
+}
+
+function renderPhoneList(){
+  const query = (document.getElementById('phoneSearch').value || '').toLowerCase();
+  const role = document.getElementById('phoneRoleFilter').value;
+  const visible = phoneEntries.map((entry, index) => ({entry, index})).filter(({entry}) =>
+    (!role || entry.role === role) && (!query || [entry.name, entry.role, entry.phone].some(value => String(value || '').toLowerCase().includes(query)))
+  );
+  document.getElementById('phoneList').innerHTML = visible.map(({entry, index}) =>
+    `<div class="phone-row"><span>${esc(entry.name)}</span><span>${esc(entry.role)}</span><span>${entry.phone ? esc(entry.phone) : '<span style="color:#D97706">Belum ada nomor</span>'}</span><div class="phone-actions"><button class="btn-outline" onclick="editPhone(${index})">Edit</button><button class="btn-outline danger" onclick="removePhone(${index})">Remove</button></div></div>`
+  ).join('') || '<div class="sub" style="padding:18px">No matching contacts.</div>';
+}
+
+async function loadSettings(){
+  const res = await fetch('/api/settings');
+  if (!res.ok) return; // viewer mode: settings are admin-only
+  const data = await res.json();
+  document.querySelectorAll('.scrape-status').forEach(input => {
+    input.checked = data.selected_statuses.includes(input.value);
+  });
+  document.getElementById('inProgressPages').value = data.in_progress_max_pages;
+  document.getElementById('donePages').value = data.done_max_pages;
+  document.getElementById('toolbarInProgressPages').textContent = data.in_progress_max_pages;
+  document.getElementById('toolbarDonePages').textContent = data.done_max_pages;
+}
+
+function currentScrapeOptions(){
+  return {
+    selected_statuses: [...document.querySelectorAll('.scrape-status:checked')].map(input => input.value),
+    in_progress_max_pages: Number(document.getElementById('inProgressPages').value),
+    done_max_pages: Number(document.getElementById('donePages').value),
+  };
+}
+
+async function addPhone(event){
+  event.preventDefault();
+  const isEditing = editingPhoneIndex !== null;
+  const url = isEditing ? `/api/phones/${editingPhoneIndex}` : '/api/phones';
+  const res = await fetch(url, {method:isEditing?'PUT':'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:document.getElementById('phoneName').value,role:document.getElementById('phoneRole').value,phone:document.getElementById('phoneNumber').value})});
+  const data = await res.json();
+  if (!res.ok){ showToast(data.error || 'Could not add phone number.', 'error'); return; }
+  const action = isEditing ? 'Updated' : 'Added';
+  cancelPhoneEdit();
+  await loadPhones();
+  await loadData();
+  showToast(`${action} ${data.phone.name} in the phone directory.`);
+}
+
+function editPhone(index){
+  const entry = phoneEntries[index];
+  if (!entry) return;
+  editingPhoneIndex = index;
+  document.getElementById('phoneName').value = entry.name;
+  document.getElementById('phoneRole').value = entry.role;
+  document.getElementById('phoneNumber').value = entry.phone;
+  document.getElementById('phoneSubmitButton').textContent = 'Save changes';
+  document.getElementById('cancelPhoneEditButton').hidden = false;
+  document.getElementById('phoneName').focus();
+}
+
+function cancelPhoneEdit(){
+  editingPhoneIndex = null;
+  document.getElementById('phoneForm').reset();
+  document.getElementById('phoneSubmitButton').textContent = 'Add number';
+  document.getElementById('cancelPhoneEditButton').hidden = true;
+}
+
+async function removePhone(index){
+  const res = await fetch(`/api/phones/${index}`, {method:'DELETE'});
+  const data = await res.json();
+  if (!res.ok){ showToast(data.error || 'Could not remove phone number.', 'error'); return; }
+  cancelPhoneEdit();
+  await loadPhones();
+  await loadData();
+  showToast(`Removed ${data.removed.name} from the phone directory.`);
+}
+
+async function saveSettings(){
+  const options = currentScrapeOptions();
+  const res = await fetch('/api/settings', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(options)
+  });
+  const data = await res.json();
+  if (!res.ok){ showToast(data.error || 'Could not save scraper settings.', 'error'); return; }
+  document.getElementById('toolbarInProgressPages').textContent = data.in_progress_max_pages;
+  document.getElementById('toolbarDonePages').textContent = data.done_max_pages;
+  showToast('Scraper status selection and page limits saved.');
+}
+
+function displayLabel(field){
+  if (field === 'WP_STATUS') return 'WP Status';
+  if (APPROVER_ROLES.includes(field)) return ROLE_STATUS_FIELDS[field] ? `${field} · Status/WA` : `${field} · WA`;
+  return field;
+}
+
+function cellHtml(field, record){
+  const value = record[field] ?? '';
+  if (field === 'No. Formulir') return wpLink(record);
+  if (field === 'WP_STATUS') return badge(value);
+  if (field === 'Status') return badge(value);
+  if (field === 'Dibuat Oleh') return esc(value) || '<span style="color:#94A3B8">—</span>';
+  if (APPROVER_ROLES.includes(field)){
+    const role = field;
+    const name = record[role] || '';
+    const phone = record[`${role} No. WA`] || '';
+    const statusField = ROLE_STATUS_FIELDS[role];
+    const status = statusField ? record[statusField] : '';
+    const isApproved = status === 'APPROVED';
+    const statusBadge = status ? badge(status) : '';
+    const waBtn = phone
+      ? `<button class="wa-btn" ${!name || isApproved?'disabled':''}
+          title="${isApproved?'Already approved':!name?'Approver name missing':'Send WhatsApp reminder'}"
+          onclick="sendWa(this,'${esc(phone)}','${esc(name)}','${esc(record['No. Formulir'])}','${esc(record['Nama Pekerjaan'])}','${esc(record['Subunit Pelaksana'])}','${esc(role)}')">
+          ${isApproved?'✓ Approved':`✉ WA ${esc(name.split(' ')[0])}`}</button>`
+      : '<span style="color:#94A3B8">—</span>';
+    return `<div class="approver-cell">
+      <div class="approver-name">${esc(name) || '<span style="color:#94A3B8">—</span>'}</div>
+      <div class="approver-actions">${statusBadge}${waBtn}</div>
+    </div>`;
+  }
+  return esc(value);
+}
+
+function renderTables(){
+  const query = (document.getElementById('searchInput').value || '').toLowerCase();
+  const filtered = records.filter(r => matchesFilters(r, query));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PERMITS_PER_PAGE));
+  allPermitsPage = Math.min(allPermitsPage, pageCount);
+  const pageStart = (allPermitsPage - 1) * PERMITS_PER_PAGE;
+  const pageRecords = filtered.slice(pageStart, pageStart + PERMITS_PER_PAGE);
+  const header = `<tr>${TABLE_FIELDS.map(f=>`<th>${esc(displayLabel(f))}</th>`).join('')}</tr>`;
+  const filterRow = `<tr class="column-filter-row">${TABLE_FIELDS.map(f => {
+    if (!OR_FILTER_FIELDS.includes(f)) return '<th></th>';
+    const values = [...new Set(records.map(record => columnFilterValue(record, f)).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+    const options = values.map(value =>
+      `<option value="${escAttr(value)}" ${columnFilters[f] === value ? 'selected' : ''}>${esc(value || '(Blank)')}</option>`
+    ).join('');
+    return `<th><select class="column-filter" aria-label="Filter ${escAttr(displayLabel(f))}"
+      data-column="${escAttr(f)}" onchange="updateColumnFilter(this)">
+      <option value="">All values</option>${options}</select></th>`;
+  }).join('')}</tr>`;
+  const rows = items => items.length
+    ? items.map(r=>`<tr>${TABLE_FIELDS.map(f=>`<td>${cellHtml(f,r)}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${TABLE_FIELDS.length}" style="text-align:center;padding:24px;color:#64748B">No records</td></tr>`;
+  document.getElementById('unapprovedTable').innerHTML = header + rows(unapproved);
+  document.getElementById('allTable').innerHTML = header + filterRow + rows(pageRecords);
+  renderPermitPagination(filtered.length, pageCount, pageStart);
+  updatePermitScrollWidth();
+  document.getElementById('unapprovedCount').textContent = unapproved.length;
+  document.getElementById('unapprovedNavCount').textContent = unapproved.length;
+  document.getElementById('allCount').textContent = filtered.length;
+  renderExpired();
+  renderVendors();
+}
+
+function renderPermitPagination(total, pageCount, pageStart){
+  const pagination = document.getElementById('permitPagination');
+  if (!pagination) return;
+  pagination.hidden = pageCount <= 1;
+  if (pagination.hidden) {
+    pagination.innerHTML = '';
+    return;
+  }
+
+  const start = pageStart + 1;
+  const end = Math.min(pageStart + PERMITS_PER_PAGE, total);
+  const pages = new Set([1, pageCount]);
+  for (let page = Math.max(1, allPermitsPage - 2); page <= Math.min(pageCount, allPermitsPage + 2); page++) {
+    pages.add(page);
+  }
+  const orderedPages = [...pages].sort((a, b) => a - b);
+  let previous = 0;
+  const pageButtons = orderedPages.map(page => {
+    const gap = page - previous > 1 ? '<span class="permit-page-ellipsis" aria-hidden="true">…</span>' : '';
+    previous = page;
+    return `${gap}<button type="button" class="permit-page-button ${page === allPermitsPage ? 'active' : ''}"
+      aria-label="Halaman ${page}" aria-current="${page === allPermitsPage ? 'page' : 'false'}"
+      onclick="setPermitPage(${page})">${page}</button>`;
+  }).join('');
+
+  pagination.innerHTML = `
+    <span class="permit-page-summary">Menampilkan ${start}–${end} dari ${total} izin</span>
+    <div class="permit-page-controls">
+      <button type="button" class="permit-page-button" aria-label="Halaman sebelumnya"
+        onclick="setPermitPage(${allPermitsPage - 1})" ${allPermitsPage <= 1 ? 'disabled' : ''}>‹</button>
+      ${pageButtons}
+      <button type="button" class="permit-page-button" aria-label="Halaman berikutnya"
+        onclick="setPermitPage(${allPermitsPage + 1})" ${allPermitsPage >= pageCount ? 'disabled' : ''}>›</button>
+    </div>`;
+}
+
+function setPermitPage(page){
+  const pageCount = Math.max(1, Math.ceil(records.filter(record =>
+    matchesFilters(record, (document.getElementById('searchInput').value || '').toLowerCase())
+  ).length / PERMITS_PER_PAGE));
+  allPermitsPage = Math.max(1, Math.min(Number(page) || 1, pageCount));
+  renderTables();
+}
+
+function updatePermitScrollWidth(){
+  const table = document.getElementById('allTable');
+  const scrollbar = document.getElementById('allTableTopScrollbar');
+  const inner = document.getElementById('allTableTopScrollbarInner');
+  if (!table || !scrollbar || !inner) return;
+  inner.style.width = `${table.scrollWidth}px`;
+  syncPermitScrollPosition();
+}
+
+function syncPermitScrollPosition(source = 'table'){
+  const tableWrap = document.querySelector('.all-permits-wrap');
+  const topScrollbar = document.getElementById('allTableTopScrollbar');
+  if (!tableWrap || !topScrollbar) return;
+  if (source === 'top') {
+    if (tableWrap.scrollLeft !== topScrollbar.scrollLeft) tableWrap.scrollLeft = topScrollbar.scrollLeft;
+  } else if (topScrollbar.scrollLeft !== tableWrap.scrollLeft) {
+    topScrollbar.scrollLeft = tableWrap.scrollLeft;
+  }
+  const leftButton = document.getElementById('scrollPermitsLeft');
+  const rightButton = document.getElementById('scrollPermitsRight');
+  leftButton.disabled = tableWrap.scrollLeft <= 0;
+  rightButton.disabled = tableWrap.scrollLeft + tableWrap.clientWidth >= tableWrap.scrollWidth - 1;
+}
+
+function initPermitHorizontalScroll(){
+  const tableWrap = document.querySelector('.all-permits-wrap');
+  const topScrollbar = document.getElementById('allTableTopScrollbar');
+  if (!tableWrap || !topScrollbar) return;
+  let dragState = null;
+  let suppressNextClick = false;
+  tableWrap.addEventListener('scroll', () => syncPermitScrollPosition('table'), {passive:true});
+  topScrollbar.addEventListener('scroll', () => syncPermitScrollPosition('top'), {passive:true});
+  tableWrap.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button, a, input, select, textarea, [role="button"]')) return;
+    dragState = {
+      pointerId:event.pointerId,
+      startX:event.clientX,
+      startScrollLeft:tableWrap.scrollLeft,
+      moved:false
+    };
+  });
+  document.addEventListener('pointermove', event => {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    const distance = event.clientX - dragState.startX;
+    if (!dragState.moved && Math.abs(distance) < 4) return;
+    dragState.moved = true;
+    tableWrap.classList.add('is-dragging');
+    tableWrap.scrollLeft = dragState.startScrollLeft - distance;
+    event.preventDefault();
+  });
+  document.addEventListener('pointerup', event => {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    suppressNextClick = dragState.moved;
+    dragState = null;
+    tableWrap.classList.remove('is-dragging');
+  });
+  document.addEventListener('pointercancel', event => {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    dragState = null;
+    tableWrap.classList.remove('is-dragging');
+  });
+  tableWrap.addEventListener('click', event => {
+    if (!suppressNextClick) return;
+    suppressNextClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  document.getElementById('scrollPermitsLeft').addEventListener('click', () => {
+    tableWrap.scrollBy({left:-Math.max(240, tableWrap.clientWidth * 0.75), behavior:'smooth'});
+  });
+  document.getElementById('scrollPermitsRight').addEventListener('click', () => {
+    tableWrap.scrollBy({left:Math.max(240, tableWrap.clientWidth * 0.75), behavior:'smooth'});
+  });
+  window.addEventListener('resize', syncPermitScrollPosition);
+  updatePermitScrollWidth();
+}
+
+function renderExpired(){
+  const filter = document.getElementById('expiredFilter') ? document.getElementById('expiredFilter').value : 'EXPIRED';
+  const monitoredStatuses = ['EXPIRED', 'EXPIRING_TODAY', 'EXPIRING_SOON'];
+  const expired = records.filter(r => filter === 'ALL'
+    ? monitoredStatuses.includes(r.Status)
+    : r.Status === filter);
+  document.getElementById('expiredCount').textContent =
+    records.filter(r => monitoredStatuses.includes(r.Status)).length;
+  document.getElementById('expiredTableCount').textContent = expired.length;
+  const header = '<tr><th>No. Formulir</th><th>Nama Pekerjaan</th><th>WP Status</th><th>Status</th><th>Tanggal Mulai Kerja</th><th>Tanggal Selesai Kerja</th><th>Aksi</th></tr>';
+  const rows = expired.length
+    ? expired.map(r => `<tr>
+        <td>${wpLink(r)}</td>
+        <td>${esc(r['Nama Pekerjaan'])}</td>
+        <td>${badge(r.WP_STATUS)}</td>
+        <td>${badge(r.Status)}</td>
+        <td>${esc(r['Tanggal Mulai Kerja'])}</td>
+        <td>${esc(r['Tanggal Selesai Kerja'])}</td>
+        <td>${r.Status === 'DONE'
+          ? (isAdmin()
+            ? `<button class="btn-outline done-btn" onclick="markUndone('${esc(r['No. Formulir'])}')">↩ Undone</button>`
+            : '<button class="btn-primary" disabled>✓ Done</button>')
+          : (isAdmin()
+            ? `<button class="btn-primary done-btn" onclick="markDone('${esc(r['No. Formulir'])}')">✓ Done</button>`
+            : '')}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="7" style="text-align:center;padding:24px;color:#64748B">No ${filter === 'ALL' ? 'monitored' : filter === 'EXPIRED' ? 'expired' : filter === 'EXPIRING_TODAY' ? 'expiring-today' : 'expiring-soon'} permits</td></tr>`;
+  document.getElementById('expiredTable').innerHTML = header + rows;
+}
+
+function companyOf(record){
+  const company = String(record['Nama Perusahaan'] ?? '').trim();
+  if (company) return company;
+  // Records scraped before the Nama Perusahaan column existed.
+  return String(record['Dibuat Oleh'] ?? '').trim();
+}
+
+function renderVendors(){
+  const groups = {};
+  records.forEach(r => {
+    const vendor = companyOf(r) || '(Tanpa Nama Perusahaan)';
+    (groups[vendor] = groups[vendor] || []).push(r);
+  });
+  const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || a.localeCompare(b));
+  document.getElementById('vendorCount').textContent = names.length;
+  document.getElementById('vendorTableCount').textContent = names.length;
+  const header = '<tr><th>No. Formulir</th><th>Nama Pekerjaan</th><th>WP Status</th><th>Status</th><th>Tanggal Mulai Kerja</th><th>Tanggal Selesai Kerja</th><th>Aksi</th></tr>';
+  document.getElementById('vendorGroups').innerHTML = names.map(name => {
+    const items = groups[name];
+    const expired = items.filter(r => r.Status === 'EXPIRED').length;
+    const rows = items.map(r => `<tr>
+        <td>${wpLink(r)}</td>
+        <td>${esc(r['Nama Pekerjaan'])}</td>
+        <td>${badge(r.WP_STATUS)}</td>
+        <td>${badge(r.Status)}</td>
+        <td>${esc(r['Tanggal Mulai Kerja'])}</td>
+        <td>${esc(r['Tanggal Selesai Kerja'])}</td>
+        <td>${r.Status === 'DONE'
+          ? (isAdmin()
+            ? `<button class="btn-outline done-btn" onclick="markUndone('${esc(r['No. Formulir'])}')">↩ Undone</button>`
+            : '<button class="btn-primary" disabled>✓ Done</button>')
+          : (isAdmin()
+            ? `<button class="btn-primary done-btn" onclick="markDone('${esc(r['No. Formulir'])}')">✓ Done</button>`
+            : '')}</td>
+      </tr>`).join('');
+    return `<details class="vendor-drawer">
+      <summary><span>${esc(name)}</span><span class="count-pill">${items.length}${expired ? ` · <span class="warn">${expired} expired</span>` : ''}</span></summary>
+      <div class="vendor-drawer-content"><div class="card tablewrap"><table>${header}${rows}</table></div></div>
+    </details>`;
+  }).join('') || '<div class="sub" style="padding:18px">No records.</div>';
+}
+
+async function markDone(formNo){
+  if (!confirm(`Mark permit ${formNo} as DONE?\n\nThis will update its Status in the dashboard and the spreadsheet.`)) return;
+  try {
+    const res = await fetch('/api/permits/mark-done', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({no_formulir: formNo})
+    });
+    const data = await res.json();
+    if (!res.ok){ showToast(data.error || 'Could not mark permit as done.', 'error'); return; }
+    await loadData();
+    showToast(`Permit ${formNo} marked DONE and synced to the spreadsheet.`);
+  } catch (e) { showToast(`Could not mark permit as done: ${e}`, 'error'); }
+}
+
+async function markUndone(formNo){
+  if (!confirm(`Revert permit ${formNo} from DONE back to its computed expiry status?\n\nThis will update the dashboard and the spreadsheet.`)) return;
+  try {
+    const res = await fetch('/api/permits/mark-undone', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({no_formulir: formNo})
+    });
+    const data = await res.json();
+    if (!res.ok){ showToast(data.error || 'Could not revert permit.', 'error'); return; }
+    await loadData();
+    showToast(`Permit ${formNo} reverted from DONE and synced to the spreadsheet.`);
+  } catch (e) { showToast(`Could not revert permit: ${e}`, 'error'); }
+}
+
+async function sendWa(btn, phone, target, permitNo, pekerjaan, subunit, role){
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const res = await fetch('/api/whatsapp/send', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({phone, target, permit_no:permitNo, pekerjaan, subunit, role})
+    });
+    const data = await res.json();
+    btn.textContent = data.ok ? '✓ Sent' : '✗ Failed';
+    showToast(data.ok ? `Message sent to ${target}.` : `Message failed: ${data.error}`, data.ok ? 'success' : 'error');
+    if (data.ok && document.getElementById('permitDrawer').classList.contains('open')) loadWaTimeline(permitNo);
+    if (document.getElementById('waLogsPanel').hidden === false) loadAllWaLogs();
+  } catch (e) { btn.textContent = '✗ Failed'; showToast(`Message failed: ${e}`, 'error'); }
+}
+
+function sendDrawerWa(button){
+  sendWa(
+    button,
+    button.dataset.phone,
+    button.dataset.target,
+    button.dataset.permitNo,
+    button.dataset.pekerjaan,
+    button.dataset.subunit,
+    button.dataset.role,
+  );
+}
+
+function waTimelineHtml(entries, emptyMessage){
+  return entries.length ? entries.map(e => `
+    <div class="wa-timeline-item">
+      <span class="wa-dot ${e.ok ? 'ok' : 'fail'}"></span>
+      <div>
+        <div class="wa-timeline-head">
+          <strong>${esc(e.target || e.phone)}</strong>
+          ${e.role ? `<span class="wa-role">${esc(e.role)}</span>` : ''}
+          ${e.permit_no ? `<button class="wa-log-permit" type="button" data-permit-no="${escAttr(e.permit_no)}" onclick="openLoggedPermit(this)">${esc(e.permit_no)}</button>` : ''}
+          <span class="wa-time">${esc(e.sent_at)}</span>
+        </div>
+        <div class="wa-timeline-sub">${e.ok ? 'Pesan WhatsApp terkirim' : `Gagal: ${esc(e.error || 'unknown error')}`} · ${esc(e.phone)}</div>
+      </div>
+    </div>`).join('') : `<div class="sub" style="padding:8px">${esc(emptyMessage)}</div>`;
+}
+
+async function loadWaTimeline(permitNo){
+  const box = document.getElementById('waTimeline');
+  if (!box) return;
+  box.innerHTML = '<div class="sub" style="padding:8px">Memuat riwayat…</div>';
+  try {
+    const res = await fetch(`/api/whatsapp/log/${encodeURIComponent(permitNo)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not load WhatsApp history.');
+    box.innerHTML = waTimelineHtml(data.entries || [], 'Belum ada pesan terkirim untuk izin ini.');
+  } catch (e) {
+    box.innerHTML = '<div class="sub" style="padding:8px">Gagal memuat riwayat.</div>';
+  }
+}
+
+async function openWaLogs(){
+  document.getElementById('waLogsBackdrop').hidden = false;
+  document.getElementById('waLogsPanel').hidden = false;
+  document.body.classList.add('logs-open');
+  await loadAllWaLogs();
+}
+
+function closeWaLogs(){
+  document.getElementById('waLogsBackdrop').hidden = true;
+  document.getElementById('waLogsPanel').hidden = true;
+  document.body.classList.remove('logs-open');
+}
+
+function openLoggedPermit(button){
+  const permitNo = button.dataset.permitNo;
+  closeWaLogs();
+  openDrawer(permitNo);
+}
+
+async function loadAllWaLogs(){
+  const box = document.getElementById('waLogsContent');
+  box.innerHTML = '<div class="sub" style="padding:8px">Loading WhatsApp history…</div>';
+  try {
+    const res = await fetch('/api/whatsapp/logs');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not load WhatsApp history.');
+    box.innerHTML = `<div class="sub" style="padding:8px 0">${(data.entries || []).length ? `Showing the latest ${(data.entries || []).length} send records.` : 'No WhatsApp messages have been logged yet.'}</div>`
+      + waTimelineHtml(data.entries || [], 'No WhatsApp messages have been logged yet.');
+  } catch (error) {
+    box.innerHTML = `<div class="sub" style="padding:8px;color:#BE123C">${esc(error.message || error)}</div>`;
+  }
+}
+
+async function sendPendingBatch(){
+  const button = document.getElementById('sendPendingBtn');
+  button.disabled = true;
+  try {
+    const previewRes = await fetch('/api/whatsapp/pending-preview');
+    const preview = await previewRes.json();
+    if (!previewRes.ok) throw new Error(preview.error || 'Could not preview pending approvals.');
+    if (!preview.messages){
+      showToast('Tidak ada kontak approver yang menunggu persetujuan dan memiliki nomor WhatsApp.', 'error');
+      return;
+    }
+    const missing = preview.missing_phones
+      ? `\n${preview.missing_phones} kontak yang menunggu persetujuan tidak memiliki nomor WhatsApp dan akan dilewati.` : '';
+    const estimate = Math.max(0, preview.messages - 1) * preview.delay_seconds;
+    const estimateText = estimate < 60 ? `sekitar ${estimate} detik` : `sekitar ${Math.ceil(estimate / 60)} menit`;
+    if (!confirm(`Kirim template WhatsApp kepada ${preview.messages} approver yang menunggu persetujuan pada ${preview.permits} izin?\n\nJeda antar pesan minimal ${preview.delay_seconds} detik (perkiraan waktu minimal ${estimateText}).${missing}\n\nPesan WhatsApp sungguhan akan dikirim.`)) return;
+    const res = await fetch('/api/whatsapp/send-pending', {method:'POST'});
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Could not start the bulk send.');
+    document.getElementById('batchPanel').hidden = false;
+    showToast(`Bulk send started for ${data.messages} pending approver(s).`);
+    await pollBatchStatus();
+  } catch (error) {
+    showToast(`Bulk send not started: ${error.message || error}`, 'error');
+  } finally {
+    await pollBatchStatus();
+  }
+}
+
+async function cancelPendingBatch(){
+  const res = await fetch('/api/whatsapp/cancel-batch', {method:'POST'});
+  const data = await res.json();
+  if (!res.ok || !data.ok){ showToast(data.error || 'Could not stop the bulk send.', 'error'); return; }
+  showToast('Stop requested. The current message may finish before the queue stops.');
+}
+
+async function pollBatchStatus(){
+  const res = await fetch('/api/whatsapp/batch-status');
+  const status = await res.json();
+  const panel = document.getElementById('batchPanel');
+  const button = document.getElementById('sendPendingBtn');
+  const cancel = document.getElementById('cancelBatchBtn');
+  if (!status.started_at && !status.running){ panel.hidden = true; button.disabled = false; return; }
+  panel.hidden = false;
+  button.disabled = status.running;
+  cancel.disabled = !status.running;
+  const completed = status.sent + status.failed;
+  const total = status.total || 0;
+  const pct = total ? Math.round(completed * 100 / total) : 0;
+  document.getElementById('batchProgressFill').style.width = pct + '%';
+  document.getElementById('batchPercent').textContent = `${pct}% · ${completed}/${total}`;
+  document.getElementById('batchSummary').textContent = status.running
+    ? `Sending ${completed} of ${total}: ${status.sent} sent, ${status.failed} failed${status.cancel_requested ? ' · stopping…' : ''}`
+    : `${status.cancel_requested ? 'Stopped' : 'Finished'}: ${status.sent} sent, ${status.failed} failed${status.missing_phones ? `, ${status.missing_phones} skipped for missing numbers` : ''}.`;
+  document.getElementById('batchCurrent').textContent = status.current ? `Current: ${status.current}` : '';
+}
+
+async function refresh(){
+  const options = currentScrapeOptions();
+  if (!options.selected_statuses.length){
+    showToast('Select at least one permit status to scrape.', 'error');
+    return;
+  }
+  document.getElementById('toolbarInProgressPages').textContent = options.in_progress_max_pages;
+  document.getElementById('toolbarDonePages').textContent = options.done_max_pages;
+  const res = await fetch('/api/refresh', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(options)
+  });
+  const data = await res.json();
+  if (data.ok) document.body.classList.add('scraper-running');
+  showToast(data.ok ? 'Scraper started.' : data.error, data.ok ? 'success' : 'error');
+  if (data.ok) pollLogs();
+}
+
+function toggleLogs(){
+  logsCollapsed = !logsCollapsed;
+  document.getElementById('logs').style.display = logsCollapsed ? 'none' : '';
+  document.getElementById('logCaret').textContent = logsCollapsed ? '▸' : '▾';
+}
+
+async function pollLogs(){
+  const res = await fetch('/api/logs');
+  const data = await res.json();
+  const box = document.getElementById('logs');
+  box.textContent = data.lines.join('\n') || 'no logs yet';
+  box.scrollTop = box.scrollHeight;
+  const running = data.running;
+  document.body.classList.toggle('scraper-running', running);
+  document.getElementById('toolbarRefreshBtn').disabled = running;
+  document.getElementById('runState').innerHTML = running
+    ? '<span class="dot dot-orange"></span>scraping…' : '<span class="dot dot-green"></span>idle';
+  if (!running && data.last_run !== lastLoadedRun) loadData();
+  pollBatchStatus();
+}
+
+document.body.classList.add('viewer');
+initPermitHorizontalScroll();
+refreshAuthState();
+loadData();
+loadPhones();
+loadSettings();
+pollLogs();
+pollTimer = setInterval(pollLogs, 2000);
+</script>
+</body>
+</html>

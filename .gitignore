@@ -1,0 +1,34 @@
+# Local secrets and configuration
+.env*
+!.env.example
+.webhook_token
+credentials.json
+token.json
+dashboard_settings.json
+PhoneNumber.md
+
+# Local data and generated outputs
+*.sqlite3
+*.db
+working_permits.xlsx
+/dashboard.html
+swa_evidence/
+
+# Environments, caches, and build outputs
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+.next/
+*.tsbuildinfo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+dist/
+build/
+
+# Archived material and logs
+_archive/
+*.rar
+*.log
